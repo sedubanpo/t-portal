@@ -2,6 +2,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const {projectNotices,projectLatestHours}=require('../portal-functions/home-data');
 const src=fs.readFileSync(require('node:path').join(__dirname,'../portal-home.js'),'utf8');
 const ctx={window:{},document:{getElementById:()=>null,addEventListener:()=>{}},module:{exports:{}}};
+const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
+vm.runInNewContext(html.match(/function formatRecognizedHours\([\s\S]+?\n  }/)[0],ctx);
 vm.runInNewContext(src,ctx);
 const {effectiveHours,esc}=ctx.module.exports;
 assert.equal(ctx.module.exports.clockText('17:00'),'오후 5:00');
@@ -19,7 +21,7 @@ assert.equal(effectiveHours({status:'결석예고 · 실제 대체수업',hours:
 assert.equal(effectiveHours({status:'출석',hours:'2.5'}),2.5);
 assert.equal(esc('<script>'), '&lt;script&gt;');
 const {weeklyTotals,dayShift,hoursText}=ctx.module.exports;
-assert.equal(hoursText(2),'2시간');assert.equal(hoursText(2.5),'2.5시간');
+assert.equal(hoursText(1.97),'1.97시간');assert.equal(hoursText(2),'2시간');assert.equal(hoursText(2.5),'2.5시간');
 assert.equal(dayShift('2026-01-03',-13),'2025-12-21');
 const weekly=weeklyTotals([
  {dateKey:'2025-12-21',hours:2},{dateKey:'2025-12-27',hours:3},

@@ -29,8 +29,9 @@ assert.doesNotMatch(requestBlock[0], /google\.script\.run/);
 
 const refreshBlock = indexText.match(/function refreshStudentStats\(forceRefresh\)[\s\S]*?\n  }\n\n  function isStudentStatsModalOpen_/);
 assert.ok(refreshBlock, 'student stats refresh block must exist');
-assert.match(refreshBlock[0], /readStudentStatsLocalCacheEntry\(selectedMonth, true\)/);
-assert.match(refreshBlock[0], /기존 데이터를 표시하고 최신 상태를 확인 중입니다/);
+assert.match(refreshBlock[0], /hydrateStudentMonthlyStatsMonth_\(target,/);
+assert.match(refreshBlock[0], /일부 집계/);
+assert.match(refreshBlock[0], /저장된 요약/);
 
 assert.match(indexText, /source:\s*'supabase-student-stats-live'/);
 assert.match(indexText, /attendance_logs\?select=\$\{fields\}/);

@@ -13,7 +13,7 @@ const tests = [
   'portal-favicon', 'student-calendar-instant-open', 'student-slms-tab',
   'student-stats-fast-loading', 'student-stats-snapshot-invalidation',
   'student-weekly-timetable', 'supabase-hours-review', 'supabase-teacher-hours-backend',
-  'teacher-hours-instant-agreement', 'teacher-hours-issue-reports',
+  'teacher-hours-instant-agreement', 'teacher-hours-issue-reports', 'hours-user-workflows',
   'teacher-hours-summary-invalidation', 'weekly-timetable-direct',
   'network-failures', 'login-admin-state', 'access-input-races', 'student-request-races', 'supabase-egress', 'student-gender-icons'
 ];

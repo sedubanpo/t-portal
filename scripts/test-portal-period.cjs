@@ -61,7 +61,7 @@ test('monthly signing and long-term trend boundaries stay unchanged while journa
 test('home totals sum both months, preserve monthly detail, and ignore a switched account',async()=>{
  const calls=[],pending=[];let monthlyDetail;
  const note={innerHTML:''};const c={PortalPeriod:P,currentUser:{uid:'one',name:'강사'},viewTeacherName:'강사',currentYear:2026,currentMonth:9,desktopPeriodLoadId_:0,window:{},document:{getElementById:()=>note},buildHoursKpiDetail:v=>{monthlyDetail=v},renderDesktopKpi:v=>calls.push(v),fetchTeacherPeriodEntries_:()=>new Promise(resolve=>pending.push(resolve)),parseTeacherDataEntries:v=>v,normalizeTeacherName:String,getCalculatedHours:r=>r.hours,paintDesktopPeriodKpis_:v=>calls.push(v)};
- vm.runInNewContext(extract('updateDesktopKpiCards'),c);c.updateDesktopKpiCards({total:0});assert.equal(monthlyDetail.total,0);
+ vm.runInNewContext(extract('formatRecognizedHours'),c);vm.runInNewContext(extract('updateDesktopKpiCards'),c);c.updateDesktopKpiCards({total:0});assert.equal(monthlyDetail.total,0);
  pending.shift()([{teacher:'강사',dateKey:'2026-09-30',hours:2},{teacher:'강사',dateKey:'2026-10-01',hours:1,status:'보강'},{teacher:'다른 강사',dateKey:'2026-10-01',hours:9}]);await new Promise(r=>setImmediate(r));
  assert.equal(calls.at(-1).total,3);assert.equal(calls.at(-1).classCount,2);assert.equal(calls.at(-1).makeupCount,1);assert.match(note.innerHTML,/2026-09: 2.0H/);
  c.updateDesktopKpiCards({total:0});c.currentUser.uid='two';const length=calls.length;pending.shift()([{teacher:'강사',dateKey:'2026-10-01',hours:90}]);await new Promise(r=>setImmediate(r));assert.equal(calls.length,length);assert.equal(c.window.portalHoursPeriodProjection.pending,true);

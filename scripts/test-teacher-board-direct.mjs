@@ -10,6 +10,7 @@ const extract = name => {
 };
 let requests = [], applied = [], loading = [], alerts = [], resolveRead;
 const c = vm.createContext({
+  currentUser:{uid:"test"}, parseTeacherDataEntries:entries=>{applied.push(entries);return entries;},
   isAdminMode:true, tcsYear:2026, tcsMonth:11,
   getPortalSupabaseRuntimeConfig_:()=>({url:'test'}),
   getValidatedPortalSupabaseToken_:async()=>({token:'session'}),
@@ -17,7 +18,7 @@ const c = vm.createContext({
   requestPortalSupabasePagedRows_:async(_c,path)=>{requests.push(path);return [{class_date:'2026-12-01',sourceSystem:'intranet',intranetStudentId:'canonical',student_id:'other',student_name:'test',hours:2}];},
   setTimeout:()=>1, clearTimeout:()=>{},
   showLoading:state=>loading.push(state),
-  applyTeacherDataEntries:entries=>applied.push(entries),
+  fetchTeacherPeriodEntries_:async()=>rows,
   getTeacherDataScopeKey:r=>`${r.year}-${r.month0}`,
   showAdminManagementModal:()=>{},setupTeacherClassStatusFilters:()=>{},renderTeacherClassStatusCalendar:()=>{},
   alert:message=>alerts.push(message)
@@ -36,7 +37,7 @@ await c.loadTeacherClassStatusMonthDirect_(false);
 assert.equal(applied.length,1);
 assert.equal(loading.at(-1),false);
 // A later month wins even when the earlier response arrives last.
-c.fetchTeacherClassStatusMonthDirect_=()=>new Promise(resolve=>{resolveRead=resolve;});
+c.fetchTeacherPeriodEntries_=()=>new Promise(resolve=>{resolveRead=resolve;});
 const old=c.loadTeacherClassStatusMonthDirect_(false), finishOld=resolveRead;
 c.tcsMonth=10;
 const recent=c.loadTeacherClassStatusMonthDirect_(false);
@@ -44,7 +45,7 @@ resolveRead([]);await recent;
 finishOld(rows);await old;
 assert.equal(applied.length,2);
 assert.equal(applied[1].length,0,'empty month is successful');
-c.fetchTeacherClassStatusMonthDirect_=async()=>{throw new Error('offline');};
+c.fetchTeacherPeriodEntries_=async()=>{throw new Error('offline');};
 c.tcsMonth=9;
 await c.loadTeacherClassStatusMonthDirect_(false);
 assert.equal(c.tcsMonth,10,'failed month restores previous selection');
@@ -53,7 +54,7 @@ assert.equal(alerts.length,1);
 assert.equal(loading.at(-1),false);
 let expire;
 c.setTimeout=callback=>{expire=callback;return 2;};
-c.fetchTeacherClassStatusMonthDirect_=()=>new Promise(resolve=>{resolveRead=resolve;});
+c.fetchTeacherPeriodEntries_=()=>new Promise(resolve=>{resolveRead=resolve;});
 const timedOut=c.loadTeacherClassStatusMonthDirect_(false);
 expire();await timedOut;
 resolveRead(rows);await Promise.resolve();

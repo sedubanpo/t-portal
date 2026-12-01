@@ -8,9 +8,10 @@ for(const name of ['fetchStudentCalendarScopedData','fetchTeacherStudentFlowDash
 assert.doesNotMatch(html,/onclick="openAdminStudentManagement\('makeup'\)"/);
 assert.match(extract('fetchMakeupTrackerDashboardCache'),/return; \/\/ Retired/);
 assert.doesNotMatch(extract('refreshPortalMasterData'),/\.refreshPortalMasterData\(|getSupabaseUploadDashboardDirect_/);
+import PortalPeriod from '../portal-period.js';
 const pending=[],renders=[],status=[];
-const c=vm.createContext({isAdminMode:true,classLogAuditYear:2026,classLogAuditMonth:8,classLogAuditLoadId_:0,classLogCheckoutCache:{},classLogOverviewCache:{},classLogAuditData:null,JSONP_TIMEOUT_XLONG:1000,Date,
- document:{getElementById:()=>({textContent:''})},getClassLogCacheKey:(y,m)=>y+'-'+m,requestClassLogOverview:(y,m)=>new Promise((resolve,reject)=>pending.push({resolve,reject})),renderClassLogAuditCalendar:()=>renders.push(c.classLogAuditData.month),renderClassLogAuditLoadingState:()=>{},setClassLogAuditReadStatus_:(...v)=>status.push(v),showToast:()=>{}});
+const c=vm.createContext({isAdminMode:true,currentUser:{uid:"test"},PortalPeriod,classLogAuditYear:2026,classLogAuditMonth:8,classLogAuditLoadId_:0,classLogCheckoutCache:{},classLogOverviewCache:{},classLogAuditData:null,JSONP_TIMEOUT_XLONG:1000,Date,
+ document:{getElementById:()=>({textContent:''})},getClassLogCacheKey:(y,m)=>y+'-'+m,requestClassLogPeriod_:(y,m)=>new Promise((resolve,reject)=>pending.push({resolve,reject})),renderClassLogAuditCalendar:()=>renders.push(c.classLogAuditData.month),renderClassLogAuditLoadingState:()=>{},setClassLogAuditReadStatus_:(...v)=>status.push(v),showToast:()=>{}});
 vm.runInContext(extract('loadClassLogAuditData'),c);
 const old=c.loadClassLogAuditData(true);c.classLogAuditMonth=7;const next=c.loadClassLogAuditData(true);
 pending[1].resolve({month:7});await next;pending[0].resolve({month:8});await old;

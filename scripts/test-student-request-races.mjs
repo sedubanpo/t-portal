@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import PortalPeriod from '../portal-period.js';
 
 // Execute the repository's functions, not reimplementations; no browser/network needed.
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -18,117 +19,62 @@ function context(names, globals) {
   return ctx;
 }
 const noop = () => {};
+// Exercise two overlapping monthly reads, including a delayed fallback.
 function statsHarness() {
-  const picker = { value: '2026-08' };
-  const pending = [], scopes = [], metadata = [], renders = [], freshness = [], loading = [];
-  const ctx = context(['ensureStudentStatsCacheState', 'refreshStudentStats', 'refreshStudentStatsSnapshotInBackground_'], {
-    window: { appState: {} }, document: { getElementById: () => picker },
-    allStatsData: [], statsSelectedStudents: new Set(),
-    syncStatsMonthInputs: noop, resetStudentStatsCache: noop,
-    isFreshStudentStatsMemoryCache: key => Array.isArray(ctx.window.appState.studentStatsByMonth[key]),
-    isValidStudentStatsCache: Array.isArray,
-    readStudentStatsSessionCache: () => null, readStudentStatsLocalCache: () => null,
-    readStudentStatsLocalCacheEntry: () => null,
-    prepareStudentFiltersAndRender: () => renders.push([...ctx.allStatsData]),
-    updateStudentStatsFreshness_: (...args) => freshness.push(args),
-    setStudentStatsRefreshState_: (...args) => freshness.push(args),
-    preloadStudentStatsNearbyMonths: noop, showStudentStatsLoading: noop,
-    showLoading: flag => loading.push(flag),
-    ensureStudentMetaReady: cb => metadata.push(cb),
-    fetchStudentStatsOverviewCache: (y, m, key, opts, cb) => pending.push({ key, cb }),
-    ensureTeacherDataScope: (req, cb) => scopes.push({ req, cb }),
-    processStatsDataFromState: key => renders.push(['fallback', key]),
-    renderStudentStatsMonthIfOpen_: key => renders.push(['background', key]),
-    isStudentStatsMonthOpen_: key => key === picker.value,
-    STUDENT_STATS_BACKGROUND_REFRESH_COOLDOWN_MS: 1000,
+  const picker = {value:'2026-08'}, note = {}, list = {};
+  const reads = [], fallbacks = [], renders = [], states = [], metadata = [], writes = [];
+  const c = context(['ensureStudentStatsCacheState', 'refreshStudentStats'], {
+    PortalPeriod, currentUser:{uid:'teacher'}, window:{appState:{}}, allStatsData:[], statsSelectedStudents:new Set(),
+    document:{getElementById:id=>id === 'stats-month-picker' ? picker : id === 'stats-period-note' ? note : list},
+    syncStatsMonthInputs:noop, showStudentStatsLoading:noop, isValidStudentStatsCache:Array.isArray,
+    hydrateStudentMonthlyStatsMonth_:(month,force,done)=>reads.push({month,force,done}),
+    fetchTeacherMonthlyEntriesDirect_:()=>new Promise(resolve=>fallbacks.push(resolve)),
+    ensureStudentMetaReady:fn=>metadata.push(fn), buildStudentStatsDataFromRows:rows=>rows, parseTeacherDataEntries:rows=>rows,
+    setStudentStatsMemoryCache:key=>writes.push(key), writeStudentStatsSessionCache:noop, writeStudentStatsLocalCache:noop,
+    prepareStudentFiltersAndRender:()=>renders.push(picker.value), enrichStudentStatsRow:r=>r, escapeHtml_:String,
+    setStudentStatsRefreshState_:(state,message)=>states.push({state,message})
   });
-  const complete = (i, ok = true) => {
-    const { key, cb } = pending[i];
-    if (ok) ctx.window.appState.studentStatsByMonth[key] = [key];
-    cb(ok);
-  };
-  return { ctx, picker, pending, scopes, metadata, renders, freshness, loading, complete };
+  return {c,picker,reads,fallbacks,renders,states,metadata,writes};
 }
-
-// Reversed month completion must not render or alter freshness for the old month.
+for (const nextMonth of ['2026-08','2026-09']) {
+  const h=statsHarness(), old=h.c.refreshStudentStats(true);
+  h.picker.value=nextMonth;
+  const current=h.c.refreshStudentStats(false);
+  h.reads.slice(2).forEach(r=>r.done(true,[])); await current;
+  h.reads.slice(0,2).forEach(r=>r.done(true,[])); await old;
+  assert.deepEqual(h.renders,[nextMonth]);
+  assert.equal(h.states[0].state,'ready');
+}
 {
-  const h = statsHarness();
-  h.ctx.refreshStudentStats(true);
-  h.picker.value = '2026-09';
-  h.ctx.refreshStudentStats(true);
-  h.complete(1);
-  const loadingCount = h.loading.length;
-  h.complete(0);
-  assert.deepEqual(h.renders, [['2026-09']]);
-  assert.equal(h.freshness.length, 1);
-  assert.equal(h.loading.length, loadingCount);
+  const h=statsHarness(),old=h.c.refreshStudentStats(true);
+  h.reads[0].done(false); h.reads[1].done(true,[]); h.fallbacks[0]([]);
+  await new Promise(r=>setImmediate(r));
+  h.picker.value='2026-09'; const current=h.c.refreshStudentStats(true);
+  h.reads.slice(2).forEach(r=>r.done(true,[])); await current;
+  h.metadata[0](); await old;
+  assert.deepEqual(h.writes,[], 'obsolete fallback cannot populate the cache after metadata arrives');
+  assert.deepEqual(h.renders,['2026-09']);
 }
-// Same-month supersession and a cache-hit navigation also invalidate older callbacks.
-for (const cacheHit of [false, true]) {
-  const h = statsHarness();
-  h.ctx.refreshStudentStats(true);
-  if (cacheHit) h.ctx.window.appState.studentStatsByMonth[h.picker.value] = ['cached'];
-  h.ctx.refreshStudentStats(!cacheHit);
-  if (!cacheHit) h.complete(1);
-  h.complete(0, false);
-  assert.equal(h.renders.length, 1);
-  assert.equal(h.scopes.length, 0);
-  assert.equal(h.metadata.length, cacheHit ? 1 : 2);
-  assert.equal(h.loading.at(-1), false);
-}
-// Guard both deferred metadata and a fallback already in flight.
-for (const scopeStarted of [false, true]) {
-  const h = statsHarness();
-  h.ctx.refreshStudentStats();
-  h.complete(0, false);
-  if (scopeStarted) h.metadata.at(-1)();
-  h.picker.value = '2026-09';
-  h.ctx.refreshStudentStats();
-  h.complete(1);
-  if (scopeStarted) h.scopes[0].cb();
-  else h.metadata[1]();
-  assert.deepEqual(h.renders, [['2026-09']]);
-  assert.equal(h.scopes.length, scopeStarted ? 1 : 0);
-}
-// Stale-local failure must not replace the current month's freshness indicator.
 {
-  const h = statsHarness();
-  h.ctx.readStudentStatsLocalCacheEntry = () => ({ rows: ['stale'] });
-  h.ctx.refreshStudentStats();
-  h.ctx.readStudentStatsLocalCacheEntry = () => null;
-  h.picker.value = '2026-09';
-  h.ctx.refreshStudentStats();
-  h.complete(1);
-  const count = h.freshness.length;
-  h.complete(0, false);
-  assert.equal(h.freshness.length, count);
+  const h=statsHarness(),pending=h.c.refreshStudentStats(true);
+  h.reads[1].done(true,[]);h.reads[0].done(false);h.fallbacks[0]([]);
+  await new Promise(r=>setImmediate(r));h.metadata[0]();await pending;
+  assert.deepEqual(h.writes,['2026-07']);assert.equal(h.states[0].state,'ready');
 }
-// Current-generation fallback must still complete and release its loading state.
-{
-  const h = statsHarness();
-  h.ctx.refreshStudentStats(true);
-  h.metadata[0]();
-  h.complete(0, false);
-  h.scopes[0].cb();
-  assert.deepEqual(h.renders, [['fallback', '2026-08']]);
-  assert.equal(h.loading.at(-1), false);
-  assert.equal(h.ctx.window.appState.studentStatsRefreshLoading, false);
-}
-// Background requests must not repaint after a newer refresh of the same month.
-{
-  const h = statsHarness();
-  h.ctx.refreshStudentStatsSnapshotInBackground_(2026, 7, '2026-08');
-  h.ctx.refreshStudentStats(true);
-  h.complete(1);
-  h.complete(0);
-  assert.deepEqual(h.renders, [['2026-08']]);
+for (const failures of [1,2]) {
+  const h=statsHarness();h.c.currentUser.staffReadOnly=true;
+  const pending=h.c.refreshStudentStats(true);
+  h.reads.forEach((r,i)=>r.done(i>=failures,[]));await pending;
+  assert.equal(h.states[0].state,'stale');
+  assert.match(h.states[0].message, failures===1 ? /일부 집계/ : /조회 실패/);
+  assert.equal(h.fallbacks.length,0);
 }
 
 // Use actual scoped-cache TTL logic and loader, including authoritative empty rows.
-for (const rows of [[{ id: 'fresh' }], []]) {
+for (const rows of [[{ id: 'fresh', dateKey: '2026-08-01' }], []]) {
   const renders = [];
   const ctx = context(['ensureStudentStatsCacheState', 'getStudentCalendarMonthRows',
-    'hasStudentCalendarMonthCache', 'getStudentCalendarCacheKey', 'getStudentCalendarScopedCache',
+    'hasStudentCalendarMonthCache', 'getStudentCalendarCacheKey', 'restoreStudentCalendarRowDate_', 'getStudentCalendarScopedCache',
     'loadStudentCalendarScopeAndRender', 'resetStudentStatsCache', 'clearStudentCalendarMemoryCache'], {
     window: { appState: { teacherRowsByMonth: { '2026-08': [{ id: 'old' }], '2026-09': [] },
       studentCalendarByMonth: { 'v1|2026-08|Kim': { at: Date.now(), rows, projectedRows: [] } } } },
@@ -138,14 +84,15 @@ for (const rows of [[{ id: 'fresh' }], []]) {
     document: { getElementById: () => null }, scLoadToken: 0, scYear: 2026, scMonth: 7,
     scStudentName: 'Kim', scData: [], scProjectedData: [], scDataScoped: false,
     scAnalysisEntries: [], scActiveAnalysisId: '', scTeacherMonthMap: {},
-    renderStudentCalendar: () => renders.push({ scoped: ctx.scDataScoped, rows: ctx.scData }),
+    refreshStudentPeriodSummary_:noop, setStudentCalendarLoadingState:noop, renderStudentCalendar: () => renders.push({ scoped: ctx.scDataScoped, rows: ctx.scData }),
     showLoading: noop, preloadStudentCalendarRecentMonths: noop,
     clearStudentStatsSessionCache: noop, clearStudentStatsLocalCache: noop,
     clearStudentCalendarSessionCache: noop,
   });
   ctx.loadStudentCalendarScopeAndRender();
   assert.equal(renders[0].scoped, true);
-  assert.deepEqual(renders[0].rows, rows);
+  assert.deepEqual(Array.from(renders[0].rows, row=>row.id),rows.map(row=>row.id));
+  if (rows.length) assert.equal(renders[0].rows[0].dateObj.getDate(),1);
   ctx.window.appState.studentCalendarByMonth['v1|2026-08|Kim'].at = 1;
   ctx.loadStudentCalendarScopeAndRender();
   assert.equal(renders[1].scoped, false, 'expired scoped cache permits full-month fallback');

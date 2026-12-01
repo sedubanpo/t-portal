@@ -5144,7 +5144,7 @@
           <button class="nav-btn" type="button" aria-label="이전 달" onclick="changeMonth(-1)"><span class="material-icons-round">chevron_left</span></button>
           <div style="display:flex; align-items:center; gap:5px;">
             <div class="month-title" id="cal-title"></div>
-            <button class="refresh-btn" type="button" aria-label="시수 새로고침" onclick="updateDashboard()"><span class="material-icons-round" style="font-size:20px;">autorenew</span></button>
+            <button class="refresh-btn" type="button" aria-label="시수 새로고침" onclick="refreshCurrentHours()"><span class="material-icons-round" style="font-size:20px;">autorenew</span></button>
           </div>
           <button class="nav-btn" type="button" aria-label="다음 달" onclick="changeMonth(1)"><span class="material-icons-round">chevron_right</span></button>
         </div>
@@ -5940,7 +5940,7 @@
 <script src="./student-gender-icons.js?v=530"></script>
 <script src="./enrollment-grades.js?v=532"></script>
 <script src="./portal-runtime-config.js?v=527"></script>
-<script src="./portal-release-notes.js?v=574"></script>
+<script src="./portal-release-notes.js?v=575"></script>
 <script src="./portal-direct-bootstrap.js?v=566"></script>
 <script src="./access-upload-direct.js?v=519"></script>
 <script src="./access-dashboard-direct.js?v=intranet-combined-20260911"></script>
@@ -6588,7 +6588,7 @@
   window.appState.teacherHoursDashboardPending = window.appState.teacherHoursDashboardPending || {};
   window.appState.studentStatsWarmupStarted = window.appState.studentStatsWarmupStarted || false;
   window.appState.studentManagementWarmupStarted = window.appState.studentManagementWarmupStarted || false;
-  const APP_VERSION = 'v574';
+  const APP_VERSION = 'v575';
   const SYNCHRO_PORTAL_API_URL = 'https://synchro-s.vercel.app/api/portal/student-timetables';
   const TEACHER_PORTAL_FIREBASE_CONFIG = {
     apiKey: 'AIzaSyCFM21ZxgwIYwmjRPaAOp5bL9Kprqiyppg',
@@ -6639,6 +6639,8 @@
   let isWeekView = false; let selectedDay = null;
   let hoursFocusedStudentName = '';
   let teacherHoursIssueRows = [];
+  let hoursIssueReadSequence = 0;
+  let hoursIssueListViewKey = '';
   let teacherHoursIssueMap = new Map();
   let activeTeacherHoursIssueItem = null;
   let teacherHoursIssueSubmitPending = false;
@@ -6943,6 +6945,12 @@
       return hours;
   }
 
+  function formatRecognizedHours(value, minimumFractionDigits = 1) {
+    return Number(value || 0).toLocaleString('ko-KR', {
+      useGrouping: false, minimumFractionDigits, maximumFractionDigits: 2
+    });
+  }
+
   function getNameColorStyle(name) {
       const src = String(name || 'X');
       let hash = 0;
@@ -7034,17 +7042,18 @@
     const keys = [];
     const fingerprint = getClassRowKey(item || {});
     const attendanceLogId = String((item && (item.attendanceLogId || item.attendance_log_id)) || '');
-    if (fingerprint) keys.push('fingerprint|' + fingerprint);
     if (attendanceLogId) keys.push('attendance|' + attendanceLogId);
+    if (fingerprint) keys.push('fingerprint|' + fingerprint);
     if (item) keys.push(getTeacherHoursIssueIdentityKey_(item, false));
     return Array.from(new Set(keys.filter(Boolean)));
   }
 
   function getTeacherHoursIssueForItem_(item) {
     const keys = getTeacherHoursIssueKeysForItem_(item);
+    const rowId = item && (item.attendanceLogId || item.attendance_log_id);
     for (let index = 0; index < keys.length; index += 1) {
       const report = teacherHoursIssueMap.get(keys[index]);
-      if (report) return report;
+      if (report && (!rowId || !report.attendanceLogId || report.attendanceLogId === rowId)) return report;
     }
     return null;
   }
@@ -7082,7 +7091,18 @@
     if (detail) detail.scrollIntoView({ behavior:'smooth', block:'nearest' });
   }
 
+  function currentHoursViewKey() {
+    return JSON.stringify([currentUser?.uid, viewTeacherName || currentUser?.name, currentYear, currentMonth]);
+  }
+
   function loadTeacherHoursIssueReports(options) {
+    const viewKey = currentHoursViewKey();
+    const sequence = ++hoursIssueReadSequence;
+    if (hoursIssueListViewKey !== viewKey) {
+      hoursIssueListViewKey = viewKey;
+      teacherHoursIssueRows = [];
+      rebuildTeacherHoursIssueMap_();
+    }
     const opts = options || {};
     if (!currentUser || !currentUser.uid) return Promise.resolve([]);
     portalApi.setRoute('getTeacherHoursIssueReports', 'supabase');
@@ -7090,9 +7110,10 @@
       year: currentYear, month: currentMonth + 1,
       teacherName: isAdminMode ? (viewTeacherName || currentUser.name || '') : (currentUser.name || '')
     }, { timeoutMs: 10000, retries: 1 }).then(function(result) {
+      if (sequence !== hoursIssueReadSequence || viewKey !== currentHoursViewKey()) return [];
       teacherHoursIssueRows = (result && Array.isArray(result.rows) ? result.rows : []).map(normalizeTeacherHoursIssueReport_);
       rebuildTeacherHoursIssueMap_();
-      if (opts.render !== false && selectedDay !== null) selectDate(selectedDay);
+      if (opts.render !== false && selectedDay !== null) rerenderSelectedHoursDetail();
       return teacherHoursIssueRows;
     }).catch(function(error) {
       console.warn('Teacher hours issue reports failed', error);
@@ -7115,8 +7136,10 @@
     return `<div class="hours-issue-state ${escapeHtml_(status)}">오류 제보 ${escapeHtml_(getTeacherHoursIssueStatusLabel_(status))}${response}</div>`;
   }
 
-  function openHoursIssueModal(key) {
-    const item = (monthlyData || []).find(function(row) { return getClassRowKey(row) === String(key || ''); });
+  function openHoursIssueModal(key, rowId) {
+    const item = (monthlyData || []).find(row =>
+      rowId ? row.attendanceLogId === rowId : getClassRowKey(row) === key
+    );
     if (!item) return showToast('선택한 수업 정보를 찾지 못했습니다.', 'error');
     activeTeacherHoursIssueItem = item;
     const existing = getTeacherHoursIssueForItem_(item);
@@ -7126,7 +7149,7 @@
       <div class="hours-issue-meta"><span>강사 / 학생</span><strong>${renderPortalTeacher_(item.teacher || viewTeacherName || currentUser.name || '-', item.subject)} · ${renderPortalStudentName_(item.student || '-', item)}</strong></div>
       <div class="hours-issue-meta"><span>학교 / 학년</span><strong>${renderPortalSchool_(school)} · ${escapeHtml_(grade)}</strong></div>
       <div class="hours-issue-meta"><span>수업일 / 시간</span><strong>${escapeHtml_(item.dateKey || '-')} · ${escapeHtml_(getDisplayTimeRange(item))}</strong></div>
-      <div class="hours-issue-meta"><span>유형 / 인정 시수</span><strong>${escapeHtml_(getClassTypeLabel(item))} · ${getCalculatedHours(item).toFixed(1)}H</strong></div>`;
+      <div class="hours-issue-meta"><span>유형 / 인정 시수</span><strong>${escapeHtml_(getClassTypeLabel(item))} · ${formatRecognizedHours(getCalculatedHours(item))}H</strong></div>`;
     document.getElementById('hours-issue-category').value = existing ? existing.issueCategory : 'hours_time';
     document.getElementById('hours-issue-text').value = existing && ['received','held'].includes(existing.workflowStatus) ? existing.issueText : '';
     document.getElementById('hours-issue-submit').textContent = existing && ['received','held'].includes(existing.workflowStatus) ? '접수 내용 확인' : '오류 제보 접수';
@@ -7142,6 +7165,7 @@
   function submitHoursIssueReport() {
     if (teacherHoursIssueSubmitPending || !activeTeacherHoursIssueItem) return;
     const item = activeTeacherHoursIssueItem;
+    const viewKey = currentHoursViewKey();
     const fingerprint = getClassRowKey(item);
     const existing = getTeacherHoursIssueForItem_(item);
     if (existing && ['received','held'].includes(existing.workflowStatus)) {
@@ -7170,8 +7194,11 @@
     portalApi.call('submitTeacherHoursIssueReport', payload, { timeoutMs: 30000, retries: 1 }).then(function(result) {
       if (!result || result.success !== true || !result.report) throw new Error('접수 결과를 확인하지 못했습니다.');
       const report = normalizeTeacherHoursIssueReport_(result.report);
-      teacherHoursIssueRows = teacherHoursIssueRows.filter(function(row) { return row.id !== report.id; }).concat(report);
-      rebuildTeacherHoursIssueMap_();
+      if (viewKey === currentHoursViewKey()) {
+        teacherHoursIssueRows = teacherHoursIssueRows.filter(row => row.id !== report.id).concat(report);
+        rebuildTeacherHoursIssueMap_();
+        loadTeacherHoursIssueReports({ render: true });
+      }
       teacherHoursIssueSubmitPending = false;
       if (button) { button.disabled = false; button.textContent = '오류 제보 접수'; }
       closeHoursIssueModal();
@@ -7316,7 +7343,7 @@
     const missSub = document.getElementById('kpi-missing-sub');
     if (!classCountEl || !hoursEl || !missEl || !missSub) return;
     classCountEl.innerText = stats.pending ? '—' : `${stats.classCount || 0}건`;
-    hoursEl.innerText = stats.pending ? '—' : `${Number(stats.hours || 0).toFixed(1)}H`;
+    hoursEl.innerText = stats.pending ? '—' : `${formatRecognizedHours(stats.hours)}H`;
     missEl.innerText = stats.missingText || '-';
     missSub.innerText = stats.missingSub || 'Class Log 기준';
     if(window.renderPortalHome) window.renderPortalHome(stats);
@@ -7441,10 +7468,7 @@
       if (d && d.getFullYear() === currentYear && d.getMonth() === currentMonth) {
         const day = d.getDate();
         if (selectedDay === day) {
-          const c = document.getElementById('daily-detail');
-          const list = monthlyData.filter(i => i.day === day);
-          list.sort((a, b) => (a.time || "99:99").localeCompare(b.time || "99:99"));
-          if (c) c.innerHTML = buildDailyDetailHtml(day, list);
+          rerenderSelectedHoursDetail();
         }
       }
       showToast(`${dateKey} 시수 동의를 완료했습니다.`);
@@ -7512,18 +7536,18 @@
       return `<div class="kpi-row">
         <div>${currentMonth + 1}/${day}</div>
         <div>${v.count}건</div>
-        <div>${v.hours.toFixed(1)}H</div>
+        <div>${formatRecognizedHours(v.hours)}H</div>
         <div>${studentChips ? `<div class="kpi-hour-students">${studentChips}</div>` : '-'}</div>
       </div>`;
     }).join('');
 
     const html = `
       <div class="kpi-detail-summary">
-        <div class="kpi-detail-pill">총 인정 시수 ${Number(localStats.total || 0).toFixed(1)}H</div>
-        <div class="kpi-detail-pill">개별정규 ${byType.regular.toFixed(1)}H</div>
-        <div class="kpi-detail-pill">1:1 ${byType.oneonone.toFixed(1)}H</div>
-        <div class="kpi-detail-pill">2:1 ${byType.twoonone.toFixed(1)}H</div>
-        <div class="kpi-detail-pill">보강/보충 ${byType.makeup.toFixed(1)}H</div>
+        <div class="kpi-detail-pill">총 인정 시수 ${formatRecognizedHours(localStats.total)}H</div>
+        <div class="kpi-detail-pill">개별정규 ${formatRecognizedHours(byType.regular)}H</div>
+        <div class="kpi-detail-pill">1:1 ${formatRecognizedHours(byType.oneonone)}H</div>
+        <div class="kpi-detail-pill">2:1 ${formatRecognizedHours(byType.twoonone)}H</div>
+        <div class="kpi-detail-pill">보강/보충 ${formatRecognizedHours(byType.makeup)}H</div>
       </div>
       <div class="kpi-detail-table">
         <div class="kpi-row head"><div>일자</div><div>수업 건수</div><div>인정 시수</div><div>학생</div></div>
@@ -7548,7 +7572,7 @@
       const stats={total:0,classCount:0,makeupCount:0};
       rows.forEach(function(r){const hours=getCalculatedHours(r);stats.total+=hours;if(hours>0)stats.classCount++;if(/보강|보충|직보/.test(r.status||''))stats.makeupCount++;});
       window.portalHoursPeriodProjection={key:periodKey,rows,pending:false};
-      if(note)note.innerHTML='<strong>'+PortalPeriod.label(year,month0)+'</strong><span>'+stats.classCount+'건 · '+stats.total.toFixed(1)+'H</span><div class="portal-period-breakdown">'+PortalPeriod.months(year,month0).map(function(m){const monthRows=rows.filter(r=>PortalPeriod.rowDate(r).slice(0,7)===m.monthKey),hours=monthRows.reduce((n,r)=>n+getCalculatedHours(r),0);return '<span>'+m.monthKey+': '+hours.toFixed(1)+'H</span>';}).join('')+'</div><span>아래 달력·시수 동의·월별 정산은 '+(month0+1)+'월 기준입니다.</span>';
+      if(note)note.innerHTML='<strong>'+PortalPeriod.label(year,month0)+'</strong><span>'+stats.classCount+'건 · '+formatRecognizedHours(stats.total)+'H</span><div class="portal-period-breakdown">'+PortalPeriod.months(year,month0).map(function(m){const monthRows=rows.filter(r=>PortalPeriod.rowDate(r).slice(0,7)===m.monthKey),hours=monthRows.reduce((n,r)=>n+getCalculatedHours(r),0);return '<span>'+m.monthKey+': '+formatRecognizedHours(hours)+'H</span>';}).join('')+'</div><span>아래 달력·시수 동의·월별 정산은 '+(month0+1)+'월 기준입니다.</span>';
       paintDesktopPeriodKpis_(stats);
     }).catch(function(error){
       if(id!==desktopPeriodLoadId_ || uid!==currentUser.uid)return;
@@ -8281,9 +8305,9 @@
     return `sedu:classlog:signed:${t}:${dateKey}`;
   }
 
-  function markSignedLocal(dateKey) {
+  function markSignedLocal(dateKey, teacherName) {
     try {
-      const key = getSignedStorageKey(dateKey);
+      const key = getSignedStorageKey(dateKey, teacherName);
       window.localStorage.setItem(key, String(Date.now()));
     } catch (e) {}
   }
@@ -8321,8 +8345,8 @@
     if (!match) return;
     const targetTeacher = String(teacherName || viewTeacherName || currentUser.name || '').replace(/\s*T$/i, '').trim();
     if (!targetTeacher) return;
-    signedDateMap[dateKey] = true;
-    markSignedLocal(dateKey);
+    if (normalizeTeacherName(targetTeacher) === normalizeTeacherName(viewTeacherName || currentUser.name)) signedDateMap[dateKey] = true;
+    markSignedLocal(dateKey, targetTeacher);
     const scopeKey = getTeacherDataScopeKey({
       year: Number(match[1]),
       month0: Number(match[2]) - 1,
@@ -8376,10 +8400,7 @@
     renderCalendar(currentYear, currentMonth);
     let stampBox = document.getElementById(`submit-stamp-${day}`);
     if (!stampBox && selectedDay === day) {
-      const c = document.getElementById('daily-detail');
-      const list = monthlyData.filter(i => i.day === day);
-      list.sort((a, b) => (a.time || "99:99").localeCompare(b.time || "99:99"));
-      if (c) c.innerHTML = buildDailyDetailHtml(day, list);
+      rerenderSelectedHoursDetail();
       stampBox = document.getElementById(`submit-stamp-${day}`);
     }
     if (!stampBox) return;
@@ -8395,15 +8416,14 @@
   function syncSignedDateMapForCurrentMonth(onDone) {
     const callback = typeof onDone === 'function' ? onDone : function(){};
     const teacher = normalizeTeacherName(viewTeacherName || currentUser.name || '');
-    const monthPrefix = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-`;
-    Object.keys(signedDateMap).forEach(k => {
-      if (k.startsWith(monthPrefix)) delete signedDateMap[k];
-    });
+    const viewKey = currentHoursViewKey();
+    const token = hoursDataLoadToken;
     if (!teacher) {
       callback();
       return;
     }
     getLogOverviewMonth(currentYear, currentMonth, function(overview) {
+      if (viewKey !== currentHoursViewKey() || token !== hoursDataLoadToken) return;
       if (!overview || !overview.success || !overview.dayMap) {
         callback();
         return;
@@ -8422,13 +8442,6 @@
           unmarkSignedLocal(dateKey);
         }
       });
-      renderCalendar(currentYear, currentMonth);
-      if (selectedDay !== null) {
-        const c = document.getElementById('daily-detail');
-        const list = monthlyData.filter(i => i.day === selectedDay);
-        list.sort((a, b) => (a.time || "99:99").localeCompare(b.time || "99:99"));
-        if (c) c.innerHTML = buildDailyDetailHtml(selectedDay, list);
-      }
       callback();
     });
   }
@@ -8455,7 +8468,7 @@
       </div>
       <div class="day-summary-right">
         <span class="day-summary-kicker">인정 합계</span>
-        <span class="day-total">${sum.toFixed(1)}H</span>
+        <span class="day-total">${formatRecognizedHours(sum)}H</span>
         <div class="hours-day-meta">${dayMeta.join('')}</div>
       </div>
     </div>`;
@@ -8466,7 +8479,7 @@
 
     list.forEach(i => {
       let cls=''; let badgeHtml = '';
-      let safeHours = getCalculatedHours(i).toFixed(1);
+      let safeHours = formatRecognizedHours(getCalculatedHours(i));
       let hoursDisp = safeHours + 'H';
       if(i.status === '당일취소') { cls='gray strike'; badgeHtml += ` <span class="badge-tag badge-cancel">취소</span>`; hoursDisp = '0H'; }
       else if(((i.status||"").includes('예고') && String((i.status||"")) !== '결석예고 · 실제 대체수업')) { cls='absent'; badgeHtml += ` <span class="badge-tag badge-absent">결석</span>`; hoursDisp = '0H'; }
@@ -8480,10 +8493,10 @@
       }
 
       const key = getClassRowKey(i);
-      const safeKey = JSON.stringify(String(key));
+      const safeKey = escapeHtml_(JSON.stringify(key));
       const draft = ensureLogDraft(i);
       const isMiss = draft.logStatus === '미제출';
-      const disableLog = (i.status === '당일취소' || ((i.status||"").includes('예고') && String((i.status||"")) !== '결석예고 · 실제 대체수업'));
+      const disableLog = getCalculatedHours(i) <= 0;
       const issueReport = getTeacherHoursIssueForItem_(i);
 
       const timeText = getDisplayTimeRange(i);
@@ -8499,14 +8512,15 @@
           <div class="log-toggle">
             <button class="log-btn submit ${draft.logStatus === '제출' ? 'active' : ''}" ${disableLog ? 'disabled' : ''} onclick='setClassLogStatus(${safeKey},"제출")'>제출</button>
             <button class="log-btn miss ${draft.logStatus === '미제출' ? 'active' : ''}" ${disableLog ? 'disabled' : ''} onclick='setClassLogStatus(${safeKey},"미제출")'>미제출</button>
-            <button class="log-btn issue ${issueReport ? 'active' : ''}" onclick='openHoursIssueModal(${safeKey})'>시수오류</button>
+            <button class="log-btn issue ${issueReport ? 'active' : ''}" data-attendance-id="${escapeHtml_(i.attendanceLogId)}" onclick='openHoursIssueModal(${safeKey}, this.dataset.attendanceId)'>시수오류</button>
           </div>
-          ${isMiss && !disableLog ? `<input class="log-reason" placeholder="미제출 사유" value="${String(draft.reason || '').replace(/"/g,'&quot;')}" oninput='setClassLogReason(${safeKey}, this.value)'>` : ''}
+          ${isMiss && !disableLog ? `<input class="log-reason" data-row-key="${escapeHtml_(key)}" aria-label="미제출 사유" placeholder="미제출 사유" value="${escapeHtml_(draft.reason)}" oninput='setClassLogReason(${safeKey}, this.value)'>` : ''}
           ${buildTeacherHoursIssueStateHtml_(issueReport)}
         </div>
       </div>`;
     });
 
+    if (!activeLessons.length) return h;
     h += `<div class="daily-submit-wrap">
       <button id="daily-class-log-submit-${day}" class="btn-log-submit" onclick="submitDailyClassLogs(${day})"><span class="submit-pen">✍</span>선택한 날짜의 수업 결산 서명하기</button>
       <div class="submit-sign">
@@ -8525,7 +8539,10 @@
 
   function submitDailyClassLogs(day) {
     if(currentUser && currentUser.staffReadOnly) return showToast('실무자는 결산 내역 조회만 가능합니다.', 'warning');
-    if (classLogSubmitInFlight.has(day)) {
+    const uid = currentUser.uid;
+    const viewKey = currentHoursViewKey();
+    const pendingKey = viewKey + '|' + day;
+    if (classLogSubmitInFlight.has(pendingKey)) {
       return showToast('이 날짜의 시수 동의를 저장하고 있습니다. 잠시만 기다려 주세요.', 'warning');
     }
     const list = monthlyData.filter(i => i.day === day);
@@ -8553,7 +8570,7 @@
     }
     if (!rows.length) return showToast('제출 대상 수업이 없습니다.', 'warning');
     const submitButton = document.getElementById(`daily-class-log-submit-${day}`);
-    classLogSubmitInFlight.add(day);
+    classLogSubmitInFlight.add(pendingKey);
     if (submitButton) {
       submitButton.disabled = true;
       submitButton.innerHTML = '<span class="submit-pen">✍</span>시수 동의 저장 중…';
@@ -8565,14 +8582,19 @@
     saveClassLogRowsDirect_({ rows: rows }, function(res) {
       showLoading(false);
       clearClassLogOverviewCacheForRows(rows);
-      classLogSubmitInFlight.delete(day);
+      classLogSubmitInFlight.delete(pendingKey);
       if (!res || !res.success) {
-        resetDailyClassLogSubmitButton(day);
+        if (viewKey === currentHoursViewKey()) resetDailyClassLogSubmitButton(day);
         return showToast((res && res.message) || '시수 동의 저장에 실패했습니다. 잠시 후 다시 시도해 주세요.', 'error');
       }
       if (res.supabaseSynced === false || !res.hoursAgreement || res.hoursAgreement.signed !== true) {
-        resetDailyClassLogSubmitButton(day);
+        if (viewKey === currentHoursViewKey()) resetDailyClassLogSubmitButton(day);
         return showToast('시수 동의 반영을 확인하지 못했습니다. 잠시 후 다시 제출해 주세요.', 'error');
+      }
+      if (currentUser?.uid !== uid) return;
+      if (viewKey !== currentHoursViewKey()) {
+        confirmHoursAgreementInCaches(rows[0].date, rows[0].teacher, res.hoursAgreement.signedAt);
+        return showToast(rows[0].teacher + ' 선생님의 ' + rows[0].date + ' 시수 동의를 완료했습니다.');
       }
       playSubmitStamp(day, res.hoursAgreement.signedAt || '');
       if (submitButton) {
@@ -8583,8 +8605,8 @@
       else showToast(`${res.hoursAgreement.date || rows[0].date} 시수 동의를 완료했습니다.`);
     }, function(err) {
       showLoading(false);
-      classLogSubmitInFlight.delete(day);
-      resetDailyClassLogSubmitButton(day);
+      classLogSubmitInFlight.delete(pendingKey);
+      if (viewKey === currentHoursViewKey()) resetDailyClassLogSubmitButton(day);
       const code = String((err && err.code) || '').toUpperCase();
       const message = String((err && err.message) || err || '').toLowerCase();
       const retryable = code === 'SUPABASE_TIMEOUT'
@@ -9858,6 +9880,7 @@ window.SeduHubAdapter={
     const year = Number(dateKey.slice(0, 4)) || 0;
     const month = Math.max(0, (Number(dateKey.slice(5, 7)) || 1) - 1);
     return {
+      attendanceLogId: item.attendance_log_id || item.id || '',
       date: dateKey,
       dateKey: dateKey,
       year: year,
@@ -10659,6 +10682,7 @@ window.SeduHubAdapter={
       if (!dObj) return;
       const status = String(item.status || "");
       parsed.push({
+        attendanceLogId: item.attendanceLogId || item.attendance_log_id || '',
         dateObj: dObj,
         dateKey: toDateKey(dObj),
         day: dObj.getDate(),
@@ -11059,8 +11083,9 @@ window.SeduHubAdapter={
 
   function getRawLessonDedupeKey(entry) {
     if (!entry || typeof entry !== 'object') return '';
-    const dateObj = parseDateSafe(entry.date || entry.class_date || entry.displayDate || '', currentYear);
-    const date = dateObj ? toDateKey(dateObj) : String(entry.date || entry.class_date || '').trim();
+    const rawDate = entry.dateKey || entry.date || entry.class_date || entry.displayDate || '';
+    const dateObj = parseDateSafe(rawDate, currentYear);
+    const date = dateObj ? toDateKey(dateObj) : String(rawDate).trim();
     const teacher = normalizeTeacherName(getTeacherNameFromRawEntry(entry));
     const student = cleanStudentName(entry.student || entry.student_name || entry.raw || '');
     const start = normalizeRawLessonTimeKey(entry.start || entry.start_time_text || '');
@@ -14276,6 +14301,7 @@ window.SeduHubAdapter={
     const picked = teacherList.find(t => t.name === selectedName);
     if (picked && picked.links) viewLinks = picked.links;
     monthlyData = [];
+    signedDateMap = {};
     selectedDay = null;
     hoursFocusedStudentName = '';
     teacherHoursIssueRows = [];
@@ -14351,11 +14377,29 @@ window.SeduHubAdapter={
   }
 
   function rerenderSelectedHoursDetail() {
-    if (selectedDay === null) return;
     const c = document.getElementById('daily-detail');
+    if (!c) return;
+    if (selectedDay === null) {
+      c._hoursDetailHtml = null;
+      c.innerHTML = '<div class="hours-empty-state">날짜를 선택해 주세요.</div>';
+      return;
+    }
+    const active = document.activeElement;
+    const editing = c.contains(active) && active.matches('.log-reason');
+    const cursor = editing ? [active.selectionStart, active.selectionEnd] : null;
     const list = monthlyData.filter(i => i.day === selectedDay);
     list.sort((a, b) => (a.time || "99:99").localeCompare(b.time || "99:99"));
-    if (c) c.innerHTML = buildDailyDetailHtml(selectedDay, list);
+    const html = buildDailyDetailHtml(selectedDay, list);
+    if (html === c._hoursDetailHtml && c.firstElementChild) return;
+    c.innerHTML = html;
+    c._hoursDetailHtml = html;
+    if (editing) {
+      const input = Array.from(c.querySelectorAll('.log-reason')).find(el => el.dataset.rowKey === active.dataset.rowKey);
+      if (input) {
+        input.focus({ preventScroll: true });
+        input.setSelectionRange(...cursor);
+      }
+    }
   }
 
   function applyHoursSignedDateMapForCurrentMonth(map) {
@@ -14414,7 +14458,7 @@ window.SeduHubAdapter={
             });
         }
 
-        if(total>0 || dayItems.length > 0) sub=`<span class="cal-hours-txt">${parseFloat(total.toFixed(1))}H</span><span class="hours-cal-types">${subjectsHtml}</span>`;
+        if(total>0 || dayItems.length > 0) sub=`<span class="cal-hours-txt">${formatRecognizedHours(total, 0)}H</span><span class="hours-cal-types">${subjectsHtml}</span>`;
 
         let isToday = (new Date().getFullYear()===y && new Date().getMonth()===m && new Date().getDate()===d) ? 'today' : ''; 
         let isSel = (selectedDay === d) ? 'selected' : ''; 
@@ -14426,13 +14470,19 @@ window.SeduHubAdapter={
     g.innerHTML=h; 
   }
 
+  function getHoursStatGroup(item) {
+    if (item.status === '당일취소') return 'cancel';
+    if (/보강|보충/.test(item.status || '')) return 'makeup';
+    return String(item.className || '').includes('1:1') ? 'oneonone' : 'regular';
+  }
+
   function renderStats(stats) {
     const section = document.getElementById('stats-section');
     section.style.display = 'grid'; 
     section.innerHTML = `
         <div class="stat-card static"><div class="stat-label">수업 건수</div><div class="stat-val" style="color:#0f172a">${stats.classCount || 0}건</div></div>
-        <button type="button" class="stat-card" onclick="showStatDetails('regular')"><span class="stat-label">개별정규</span><span class="stat-val" style="color:var(--primary)">${(stats.regular||0).toFixed(1)}H</span></button>
-        <button type="button" class="stat-card" onclick="showStatDetails('oneonone')"><span class="stat-label">1:1수업</span><span class="stat-val" style="color:#7b1fa2">${(stats.oneonone||0).toFixed(1)}H</span></button>
+        <button type="button" class="stat-card" onclick="showStatDetails('regular')"><span class="stat-label">개별정규</span><span class="stat-val" style="color:var(--primary)">${formatRecognizedHours(stats.regular)}H</span></button>
+        <button type="button" class="stat-card" onclick="showStatDetails('oneonone')"><span class="stat-label">1:1수업</span><span class="stat-val" style="color:#7b1fa2">${formatRecognizedHours(stats.oneonone)}H</span></button>
         <button type="button" class="stat-card" onclick="showStatDetails('makeup')"><span class="stat-label">보강/보충</span><span class="stat-val" style="color:#2e7d32">${stats.makeupCount}회</span></button>
         <button type="button" class="stat-card" onclick="showStatDetails('cancel')"><span class="stat-label">당일취소</span><span class="stat-val" style="color:#d32f2f">${stats.cancel}회</span></button>
     `;
@@ -14678,7 +14728,7 @@ window.SeduHubAdapter={
     let pureName = normalizeTeacherName(targetTeacher);
     monthlyData = allTeacherData.filter(d => {
         let dbName = normalizeTeacherName(d.teacher || "");
-        return (dbName === pureName || (pureName && dbName.includes(pureName))) && d.month === currentMonth && d.year === currentYear;
+        return (pureName && dbName === pureName) && d.month === currentMonth && d.year === currentYear;
     });
     monthlyData.sort((a, b) => a.day - b.day);
     document.getElementById('cal-title').innerText = `${currentYear}. ${String(currentMonth + 1).padStart(2, '0')}`;
@@ -14691,21 +14741,14 @@ window.SeduHubAdapter={
         stats.total += safeHours;
         if (item.status !== '당일취소' && !(String(item.status || '').includes('예고') && String(String(item.status || '')) !== '결석예고 · 실제 대체수업') && safeHours > 0) stats.classCount += 1;
 
-        if(item.status === '당일취소') stats.cancel++;
+        const group = getHoursStatGroup(item);
+        if (group === 'cancel') stats.cancel++;
         else {
-            if((item.status||"").includes('보강') || (item.status||"").includes('보충') || (item.status||"") === '직전보강') {
-                stats.makeup += safeHours;
-                stats.makeupCount++;
-            }
-            else if(String(item.className).includes('1:1')) {
-                stats.oneonone += safeHours;
-            }
-            else {
-                stats.regular += safeHours;
-            }
+          stats[group] += safeHours;
+          if (group === 'makeup') stats.makeupCount++;
         }
     });
-    document.getElementById('monthly-total').innerText = stats.total.toFixed(1) + " H";
+    document.getElementById('monthly-total').innerText = formatRecognizedHours(stats.total) + " H";
     renderStats(stats);
     renderHoursMonthlyStudents();
     if (!hasInlineChangeMarkers) {
@@ -14714,7 +14757,7 @@ window.SeduHubAdapter={
     }
     renderCalendar(currentYear, currentMonth); 
     refreshHoursTeacherSearchUi();
-    document.getElementById('daily-detail').innerHTML = '<div class="hours-empty-state">날짜를 선택해 주세요.</div>';
+    rerenderSelectedHoursDetail();
     updateDesktopKpiCards(stats,opts.periodForceRefresh);
     if (opts.skipAsync) {
       hoursAgreementSyncing = false;
@@ -15888,6 +15931,11 @@ window.SeduHubAdapter={
     renderEventCalendarPanel();
   }
 
+  function refreshCurrentHours() {
+    loadHoursDashboardData({ forceRefresh: true });
+    loadTeacherHoursIssueReports({ render: true });
+  }
+
   function openHoursModal(){ 
     document.getElementById('missing-hours-entry').hidden = !currentUser?.uid || isAdminMode;
     if (window.resetHoursHistory) window.resetHoursHistory();
@@ -15907,23 +15955,14 @@ window.SeduHubAdapter={
     const listDiv = document.getElementById('sd-list'); 
     listDiv.innerHTML = ''; 
     document.getElementById('sd-title').innerText = titleMap[type]; 
-    const filtered = monthlyData.filter(item => { 
-        if(type === 'cancel') return item.status === '당일취소'; 
-        if(type === 'oneonone') return (item.className||"").includes('1:1') && item.status !== '당일취소'; 
-        if(type === 'makeup') return ((item.status||"").includes('보강') || (item.status||"").includes('보충') || (item.status||"") === '직전보강') && item.status !== '당일취소'; 
-        if(type === 'regular') {
-          const st = String(item.status || '');
-          return (item.className||"").includes('개별') &&
-            st !== '당일취소' && !(st.includes('예고') && String(st) !== '결석예고 · 실제 대체수업') &&
-            !st.includes('보강') && !st.includes('보충') && st !== '직전보강';
-        }
-        return false; 
-    }); 
+    const filtered = monthlyData.filter(item =>
+      getHoursStatGroup(item) === type && (type === 'cancel' || type === 'makeup' || getCalculatedHours(item) > 0)
+    );
     if(filtered.length === 0) listDiv.innerHTML = '<div style="padding:20px;text-align:center;color:#999">내역이 없습니다.</div>'; 
     else { 
         filtered.forEach(i => { 
            let cls='',bg=''; let badgeHtml = ''; 
-           let safeHours = getCalculatedHours(i).toFixed(1);
+           let safeHours = formatRecognizedHours(getCalculatedHours(i));
            let hoursDisp = safeHours + 'H';
            
            if(i.status === '당일취소') { cls = 'strike gray'; badgeHtml += `<span class="badge-tag badge-cancel">취소</span>`; hoursDisp = '0H'; } 
@@ -15948,9 +15987,8 @@ window.SeduHubAdapter={
       button.classList.toggle('selected', active);
       button.setAttribute('aria-pressed', String(active));
     });
-    const list=monthlyData.filter(i=>i.day===d), c=document.getElementById('daily-detail'); 
-    list.sort((a, b) => (a.time || "99:99").localeCompare(b.time || "99:99")); 
-    c.innerHTML = buildDailyDetailHtml(d, list);
+    const c=document.getElementById('daily-detail');
+    rerenderSelectedHoursDetail();
     // On a stacked desktop layout the chosen day's lessons sit below the month.
     if (el && getComputedStyle(c).getPropertyValue('--hours-stacked').trim() === '1') {
       c.scrollIntoView({ block: 'start' });
@@ -18508,6 +18546,7 @@ window.SeduHubAdapter={
         fetchTeacherMonthlyEntriesDirect_(target,forceRefresh===true).then(function(entries) {
           if(!current())throw new Error('조회 대상이 변경되었습니다.');
           return new Promise(done=>ensureStudentMetaReady(done)).then(function(){
+            if (!current()) throw new Error('조회 대상이 변경되었습니다.');
             const rows=buildStudentStatsDataFromRows(parseTeacherDataEntries(entries),target.monthKey);
             setStudentStatsMemoryCache(target.monthKey,rows);writeStudentStatsSessionCache(target.monthKey,rows);writeStudentStatsLocalCache(target.monthKey,rows);resolve(rows);
           });
@@ -23791,7 +23830,7 @@ window.SeduHubAdapter={
   }
 
   function roundTcaHours(value) {
-    return Math.round(Number(value || 0) * 10) / 10;
+    return Math.round(Number(value || 0) * 100) / 100;
   }
 
   function getTcaTopSubject(subjectHours) {
@@ -24067,10 +24106,10 @@ window.SeduHubAdapter={
     const rawRows = [['날짜', '요일', '강사', '학생', '학교', '학년', '분석 과목', '원본 수업명', '시작', '종료', '인정시수', '상태', '비고']];
     rows.slice().sort((a, b) => String(a.dateKey || '').localeCompare(String(b.dateKey || '')) || String(a.teacher || '').localeCompare(String(b.teacher || ''), 'ko')).forEach(function(item) {
       const dateKey = item.dateKey || toYmdKey(item.year, item.month, item.day);
-      const dayObj = new Date(dateKey);
+      const dayObj = parseDateSafe(dateKey);
       rawRows.push([
         dateKey,
-        Number.isNaN(dayObj.getTime()) ? '' : getWeekdayKor(dayObj),
+        dayObj ? getWeekdayKor(dayObj) : '',
         String(item.teacher || '').replace(/\s*T$/i, '').trim(),
         item.student || '',
         item.school || '',
@@ -24760,7 +24799,7 @@ window.SeduHubAdapter={
     const csvRows = [];
     const pushSection = (section, row) => csvRows.push([section].concat(row));
     pushSection('기준정보', ['조회월', monthLabel, '강사필터', selectedTeacher === 'ALL' ? '전체 강사' : selectedTeacher, '과목필터', selectedSubject === 'ALL' ? '전체 과목군' : selectedSubject, '검색어', tcsTeacherSearchQuery || '', '생성시각', generatedAt]);
-    pushSection('2개월요약', ['전체수업건수', monthly.lessons, '인정수업건수', monthly.countableLessons, '인정시수합계', Number(monthly.hours || 0).toFixed(1), '고유강사수', Object.keys(monthly.teachers).length, '고유학생수', Object.keys(monthly.students).length, '요일분포', formatTcsWeekdayCounts(monthly.weekdays)]);
+    pushSection('2개월요약', ['전체수업건수', monthly.lessons, '인정수업건수', monthly.countableLessons, '인정시수합계', formatRecognizedHours(monthly.hours), '고유강사수', Object.keys(monthly.teachers).length, '고유학생수', Object.keys(monthly.students).length, '요일분포', formatTcsWeekdayCounts(monthly.weekdays)]);
     pushSection('', []);
 
     pushSection('과목군요약', ['과목군', '수업건수', '인정수업건수', '인정시수합계', '고유강사수', '강사목록', '고유학생수', '개별', '1:1', '2:1', '요일분포', '미운영요일']);
@@ -24775,7 +24814,7 @@ window.SeduHubAdapter={
         subject,
         bucket.lessons,
         bucket.countableLessons,
-        Number(bucket.hours || 0).toFixed(1),
+        formatRecognizedHours(bucket.hours),
         Object.keys(bucket.teachers).length,
         formatTcsObjectKeys(bucket.teachers),
         Object.keys(bucket.students).length,
@@ -24797,7 +24836,7 @@ window.SeduHubAdapter={
           TCS_WEEKDAY_LABELS[wd],
           bucket.lessons,
           bucket.countableLessons,
-          Number(bucket.hours || 0).toFixed(1),
+          formatRecognizedHours(bucket.hours),
           Object.keys(bucket.teachers).length,
           formatTcsObjectKeys(bucket.teachers),
           Object.keys(bucket.students).length
@@ -24815,7 +24854,7 @@ window.SeduHubAdapter={
         teacher,
         bucket.lessons,
         bucket.countableLessons,
-        Number(bucket.hours || 0).toFixed(1),
+        formatRecognizedHours(bucket.hours),
         Object.keys(bucket.students).length,
         formatTcsObjectKeys(bucket.students),
         getTcsTopSubject(bucket.subjects),
@@ -24831,14 +24870,14 @@ window.SeduHubAdapter={
     pushSection('일자별요약', ['날짜', '요일', '수업건수', '인정수업건수', '인정시수합계', '출근강사수', '강사목록', '학생수', '주요과목군', '과목군분포', '개별', '1:1', '2:1']);
     Object.keys(byDate).sort().forEach(dateKey => {
       const bucket = byDate[dateKey];
-      const dayObj = new Date(dateKey);
+      const dayObj = parseDateSafe(dateKey);
       const subjectDist = Object.keys(bucket.subjects).sort((a, b) => (bucket.subjects[b] || 0) - (bucket.subjects[a] || 0)).map(s => `${s} ${bucket.subjects[s]}`).join(' / ');
       pushSection('일자별요약', [
         dateKey,
-        Number.isNaN(dayObj.getTime()) ? '' : getWeekdayKor(dayObj),
+        dayObj ? getWeekdayKor(dayObj) : '',
         bucket.lessons,
         bucket.countableLessons,
-        Number(bucket.hours || 0).toFixed(1),
+        formatRecognizedHours(bucket.hours),
         Object.keys(bucket.teachers).length,
         formatTcsObjectKeys(bucket.teachers),
         Object.keys(bucket.students).length,
@@ -24861,10 +24900,10 @@ window.SeduHubAdapter={
       return String(a.teacher || '').localeCompare(String(b.teacher || ''), 'ko');
     }).forEach(item => {
       const dateKey = item.dateKey || toYmdKey(item.year, item.month, item.day);
-      const dayObj = new Date(dateKey);
+      const dayObj = parseDateSafe(dateKey);
       pushSection('원본수업목록', [
         dateKey,
-        Number.isNaN(dayObj.getTime()) ? '' : getWeekdayKor(dayObj),
+        dayObj ? getWeekdayKor(dayObj) : '',
         String(item.teacher || '').replace(/\s*T$/i, '').trim(),
         item.student || '',
         item.school || '',
@@ -24875,7 +24914,7 @@ window.SeduHubAdapter={
         item.status || '',
         item.start || '',
         item.end || '',
-        Number(getCalculatedHours(item) || 0).toFixed(1),
+        formatRecognizedHours(getCalculatedHours(item)),
         item.note || ''
       ]);
     });
@@ -24921,7 +24960,6 @@ window.SeduHubAdapter={
     const selectedSubject = subjectFilterEl ? (subjectFilterEl.value || 'ALL') : 'ALL';
     const monthLabel = PortalPeriod.label(tcsYear,tcsMonth);
     const generatedAt = new Date().toISOString().slice(0, 19).replace('T', ' ');
-    const roundHour = value => Math.round(Number(value || 0) * 10) / 10;
 
     const monthly = makeTcsMetricBucket();
     const byDate = {};
@@ -24949,7 +24987,7 @@ window.SeduHubAdapter={
 
     const guideRows = [
       ['구분', '내용'],
-      ['자료 목적', '과목 스케줄 보드는 한 달 수업 시수를 바탕으로 과목별 분배, 강사 출근 요일, 담당 학생 수, 요일별 운영 공백을 점검하기 위한 자료입니다.'],
+      ['자료 목적', '과목 스케줄 보드는 조회한 두 달의 수업 시수를 바탕으로 과목별 분배, 강사 출근 요일, 담당 학생 수, 요일별 운영 공백을 점검하기 위한 자료입니다.'],
       ['추천 분석 질문 1', '어느 과목군이 특정 요일에 부족하거나 과도하게 몰려 있는지 분석해 주세요.'],
       ['추천 분석 질문 2', '강사별 인정시수, 담당학생수, 출근요일 분포를 비교해 운영 리스크를 찾아 주세요.'],
       ['추천 분석 질문 3', '대표 보고용 이미지 3~5장 구성안과 각 이미지의 제목, 핵심 문구, 추천 차트를 제안해 주세요.'],
@@ -24968,7 +25006,7 @@ window.SeduHubAdapter={
       ['지표', '값'],
       ['전체수업건수', monthly.lessons],
       ['인정수업건수', monthly.countableLessons],
-      ['인정시수합계', roundHour(monthly.hours)],
+      ['인정시수합계', roundTcaHours(monthly.hours)],
       ['고유강사수', Object.keys(monthly.teachers).length],
       ['고유학생수', Object.keys(monthly.students).length],
       ['요일분포', formatTcsWeekdayCounts(monthly.weekdays)]
@@ -24985,7 +25023,7 @@ window.SeduHubAdapter={
         subject,
         bucket.lessons,
         bucket.countableLessons,
-        roundHour(bucket.hours),
+        roundTcaHours(bucket.hours),
         Object.keys(bucket.teachers).length,
         formatTcsObjectKeys(bucket.teachers),
         Object.keys(bucket.students).length,
@@ -25006,7 +25044,7 @@ window.SeduHubAdapter={
           TCS_WEEKDAY_LABELS[wd],
           bucket.lessons,
           bucket.countableLessons,
-          roundHour(bucket.hours),
+          roundTcaHours(bucket.hours),
           Object.keys(bucket.teachers).length,
           formatTcsObjectKeys(bucket.teachers),
           Object.keys(bucket.students).length
@@ -25023,7 +25061,7 @@ window.SeduHubAdapter={
         teacher,
         bucket.lessons,
         bucket.countableLessons,
-        roundHour(bucket.hours),
+        roundTcaHours(bucket.hours),
         Object.keys(bucket.students).length,
         formatTcsObjectKeys(bucket.students),
         getTcsTopSubject(bucket.subjects),
@@ -25038,14 +25076,14 @@ window.SeduHubAdapter={
     const dateRows = [['날짜', '요일', '수업건수', '인정수업건수', '인정시수합계', '출근강사수', '강사목록', '학생수', '주요과목군', '과목군분포', '개별', '1:1', '2:1']];
     Object.keys(byDate).sort().forEach(dateKey => {
       const bucket = byDate[dateKey];
-      const dayObj = new Date(dateKey);
+      const dayObj = parseDateSafe(dateKey);
       const subjectDist = Object.keys(bucket.subjects).sort((a, b) => (bucket.subjects[b] || 0) - (bucket.subjects[a] || 0)).map(s => `${s} ${bucket.subjects[s]}`).join(' / ');
       dateRows.push([
         dateKey,
-        Number.isNaN(dayObj.getTime()) ? '' : getWeekdayKor(dayObj),
+        dayObj ? getWeekdayKor(dayObj) : '',
         bucket.lessons,
         bucket.countableLessons,
-        roundHour(bucket.hours),
+        roundTcaHours(bucket.hours),
         Object.keys(bucket.teachers).length,
         formatTcsObjectKeys(bucket.teachers),
         Object.keys(bucket.students).length,
@@ -25067,10 +25105,10 @@ window.SeduHubAdapter={
       return String(a.teacher || '').localeCompare(String(b.teacher || ''), 'ko');
     }).forEach(item => {
       const dateKey = item.dateKey || toYmdKey(item.year, item.month, item.day);
-      const dayObj = new Date(dateKey);
+      const dayObj = parseDateSafe(dateKey);
       rawRows.push([
         dateKey,
-        Number.isNaN(dayObj.getTime()) ? '' : getWeekdayKor(dayObj),
+        dayObj ? getWeekdayKor(dayObj) : '',
         String(item.teacher || '').replace(/\s*T$/i, '').trim(),
         item.student || '',
         item.school || '',
@@ -25081,7 +25119,7 @@ window.SeduHubAdapter={
         item.status || '',
         item.start || '',
         item.end || '',
-        roundHour(getCalculatedHours(item)),
+        roundTcaHours(getCalculatedHours(item)),
         item.note || ''
       ]);
     });
@@ -27595,7 +27633,7 @@ window.SeduHubAdapter={
 <link rel="stylesheet" href="portal-home.css?v=537">
 <link rel="stylesheet" href="hours-desktop.css?v=572">
 <script src="portal-mobile.js?v=565"></script>
-<script src="portal-home.js?v=567"></script>
+<script src="portal-home.js?v=575"></script>
 <link rel="stylesheet" href="lesson-log-editor.css?v=571">
 <script src="lesson-logs-config.js?v=2"></script>
 <script src="lesson-log-editor.js?v=571"></script>
