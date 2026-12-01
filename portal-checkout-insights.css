@@ -55,3 +55,8 @@
 @container (max-width:1100px) {
   #classlog-audit-modal .cla-main-grid { grid-template-columns:minmax(0,1fr); }
 }
+/* Embedded pages scroll in the workspace; keep the selected date alongside its week. */
+#classlog-audit-modal.ph-workspace-page .cla-dash { overflow:visible; }
+@container (min-width:1101px) {
+  #classlog-audit-modal .cla-detail-panel { position:sticky; top:12px; max-height:calc(100dvh - 24px); overflow-y:auto; }
+}
