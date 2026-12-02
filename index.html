@@ -12,8 +12,8 @@
   <title>SEDU Teacher Portal</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#ffffff">
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=535">
-  <link rel="shortcut icon" type="image/svg+xml" href="./favicon.svg?v=535">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=576">
+  <link rel="shortcut icon" type="image/svg+xml" href="./favicon.svg?v=576">
   <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
   
@@ -35,7 +35,7 @@
     :root { 
       --primary: #004a99; --primary-light: #e3f2fd; 
       --text-main: #1a202c; --text-sub: #64748b;
-      --portal-logo-url: url('https://raw.githubusercontent.com/whdtjd5294/whdtjd5294.github.io/main/sedu_logo.png');
+      --portal-logo-url: url('./favicon.svg?v=576');
       --shadow-border:
         0 0 0 1px rgba(0, 0, 0, 0.05),
         0 1px 2px -1px rgba(0, 0, 0, 0.06),
@@ -105,7 +105,7 @@
     .login-shell { width: 100%; max-width: 980px; }
     .login-left { width: 100%; }
     .login-brand-block { margin-bottom: 40px; }
-    .brand-logo { width: 130px; margin-bottom: 20px; filter: drop-shadow(0 10px 24px rgba(37, 99, 235, 0.18)); }
+    .brand-logo { width: 68px; height: 68px; margin-bottom: 16px; object-fit: contain; }
     .login-title { font-size: 26px; font-weight: 800; margin: 0 0 5px 0; color: var(--text-main); }
     .login-desc { font-size: 14px; opacity: 0.8; margin-bottom: 40px; font-weight: 500; color: var(--text-sub); }
     .login-card-inner { width: 100%; background: rgba(255, 255, 255, 0.5); border: 1px solid white; border-radius: 24px; padding: 30px 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
@@ -235,7 +235,7 @@
     .desktop-event-empty { font-size:12px; color:#64748b; padding:20px 8px; text-align:center; }
     .mobile-top-greeting { display:none !important; }
     
-    .greeting-card-bg { width: 100%; height: 118px; min-height: 118px; flex: 0 0 auto; border-radius: 24px; margin-bottom: 25px; position: relative; overflow: hidden; display: block !important; 
+    .greeting-card-bg { background-image:var(--greeting-scene); width: 100%; height: 118px; min-height: 118px; flex: 0 0 auto; border-radius: 24px; margin-bottom: 25px; position: relative; overflow: hidden; display: block !important;
         background-size: cover !important; background-position: center !important; background-repeat: no-repeat !important; 
         background-color:#0f766e;
         box-shadow: 0 10px 25px rgba(0,0,0,0.08); border: 2px solid white; transition: background-image 0.5s ease-in-out; 
@@ -244,14 +244,14 @@
     .gc-title { font-size: 22px; font-weight: 800; margin-bottom: 4px; }
     .gc-sub { font-size: 14px; font-weight: 500; opacity: 0.95; }
     
-    .bg-am1 { background-image: url('https://raw.githubusercontent.com/whdtjd5294/whdtjd5294.github.io/main/am1.gif'); }
-    .bg-am2 { background-image: url('https://raw.githubusercontent.com/whdtjd5294/whdtjd5294.github.io/main/am2.gif'); }
-    .bg-am3 { background-image: url('https://raw.githubusercontent.com/whdtjd5294/whdtjd5294.github.io/main/am3.gif'); }
-    .bg-pm1 { background-image: url('https://raw.githubusercontent.com/whdtjd5294/whdtjd5294.github.io/main/pm1.gif'); }
-    .bg-pm2 { background-image: url('https://raw.githubusercontent.com/whdtjd5294/whdtjd5294.github.io/main/pm2.gif'); }
-    .bg-pm3 { background-image: url('https://raw.githubusercontent.com/whdtjd5294/whdtjd5294.github.io/main/pm3.gif'); }
-    .bg-pm4 { background-image: url('https://raw.githubusercontent.com/whdtjd5294/whdtjd5294.github.io/main/pm4.gif'); }
-    .bg-pm5 { background-image: url('https://raw.githubusercontent.com/whdtjd5294/whdtjd5294.github.io/main/pm5.gif'); }
+    .bg-am1 { --greeting-scene: url('https://raw.githubusercontent.com/whdtjd5294/whdtjd5294.github.io/main/am1.gif'); }
+    .bg-am2 { --greeting-scene: url('https://raw.githubusercontent.com/whdtjd5294/whdtjd5294.github.io/main/am2.gif'); }
+    .bg-am3 { --greeting-scene: url('https://raw.githubusercontent.com/whdtjd5294/whdtjd5294.github.io/main/am3.gif'); }
+    .bg-pm1 { --greeting-scene: url('https://raw.githubusercontent.com/whdtjd5294/whdtjd5294.github.io/main/pm1.gif'); }
+    .bg-pm2 { --greeting-scene: url('https://raw.githubusercontent.com/whdtjd5294/whdtjd5294.github.io/main/pm2.gif'); }
+    .bg-pm3 { --greeting-scene: url('https://raw.githubusercontent.com/whdtjd5294/whdtjd5294.github.io/main/pm3.gif'); }
+    .bg-pm4 { --greeting-scene: url('https://raw.githubusercontent.com/whdtjd5294/whdtjd5294.github.io/main/pm4.gif'); }
+    .bg-pm5 { --greeting-scene: url('https://raw.githubusercontent.com/whdtjd5294/whdtjd5294.github.io/main/pm5.gif'); }
     
     .header-area { margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center; }
     .profile-wrap { display: flex; gap: 14px; align-items: center; }
@@ -4575,14 +4575,14 @@
   <link rel="stylesheet" href="portal-upload.css?v=569">
 </head>
 <body>
-  <div id="portal-auth-gate"><img src="./favicon.svg?v=535" alt="" width="42" height="42"><span id="portal-auth-status" role="status">로그인 상태를 확인하고 있습니다.</span><a href="https://sedubanpo.github.io/sso/workspace/?app=teacher-portal">에스에듀 허브에서 로그인</a></div>
+  <div id="portal-auth-gate"><img src="./favicon.svg?v=576" alt="" width="42" height="42"><span id="portal-auth-status" role="status">로그인 상태를 확인하고 있습니다.</span><a href="https://sedubanpo.github.io/sso/workspace/?app=teacher-portal">에스에듀 허브에서 로그인</a></div>
 
 <div class="orb orb-1"></div>
 <div class="orb orb-2"></div>
 
 <div class="glass-container">
   <div class="portal-version-dock">
-    <button id="portal-update-log-button" type="button" class="portal-update-btn" onclick="openPortalUpdateLogModal()" title="업데이트 일지 보기"><span class="material-icons-round">history_edu</span><span>업데이트 일지</span></button>
+    <button id="portal-update-log-button" data-ph-page="update-log-modal" type="button" class="portal-update-btn" onclick="openPortalUpdateLogModal()" title="업데이트 일지 보기"><span class="material-icons-round">history_edu</span><span>업데이트 일지</span></button>
     <div id="portal-layout-toggle" class="portal-layout-toggle" aria-label="관리자 화면 미리보기 전환">
       <button id="portal-preview-desktop" type="button" class="active" onclick="setDashboardLayoutPreview('desktop')" title="데스크톱 레이아웃 보기"><span class="material-icons-round">desktop_windows</span></button>
       <button id="portal-preview-mobile" type="button" onclick="setDashboardLayoutPreview('mobile')" title="모바일 레이아웃 보기"><span class="material-icons-round">smartphone</span></button>
@@ -4596,7 +4596,7 @@
     <div class="login-shell">
       <div class="login-left">
         <div class="login-brand-block">
-          <img id="portal-brand-logo" src="./favicon.svg?v=535" alt="에스에듀" class="brand-logo">
+          <img id="portal-brand-logo" src="./favicon.svg?v=576" alt="" class="brand-logo">
           <h2 class="login-title">에스에듀 강사 포털</h2>
           <p class="login-desc">강사 전용 인트라넷 서비스</p>
         </div>
@@ -4638,8 +4638,8 @@
     <div id="dashboard-shell">
       <div id="dashboard-sidebar">
         <div id="admin-panel">
-          <label class="admin-label">👑 관리자 모드: 선생님 선택</label>
-          <button class="admin-picker-btn" onclick="openTeacherPickerModal()">
+          <label class="admin-label" id="portal-picker-label" for="portal-teacher-picker">조회할 강사</label>
+          <button id="portal-teacher-picker" type="button" aria-haspopup="dialog" aria-controls="teacher-picker-modal" aria-labelledby="portal-picker-label admin-picked-text" class="admin-picker-btn" onclick="openTeacherPickerModal()">
             <span id="admin-picked-text">선생님 선택</span>
             <span class="admin-current-chip">과목별 정렬</span>
           </button>
@@ -4658,7 +4658,7 @@
           </div>
           <div class="admin-utility-row">
             <button class="btn-sync btn-master-refresh" onclick="refreshPortalMasterData({ syncSupabaseAfter: true })">
-              <span class="material-icons-round">manage_search</span> 정보 새로 읽기
+              <span class="material-icons-round">manage_search</span><span class="ph-admin-tool-label">정보 새로 읽기</span>
             </button>
             <button class="btn-supabase-upload" onclick="openSupabaseUploadModal('paste')">
               <span class="supabase-mark" aria-hidden="true">
@@ -4667,7 +4667,7 @@
                   <path d="M54.8 107.3V61.7H24.1c-5.3 0-8.1-6.3-4.7-10.3L62.5 2.8c2.9-3.7 8.9-1.7 8.9 3v45.6" fill="#3ECF8E"/>
                 </svg>
               </span>
-              Supabase 업로드 <small>NEW</small>
+              <span class="ph-admin-tool-label">자료 업로드</span>
             </button>
           </div>
         </div>
@@ -4676,30 +4676,30 @@
           <div class="header-btns"><div class="icon-btn" onclick="openChangePw()"><span class="material-icons-round">vpn_key</span></div><div class="icon-btn" onclick="askLogout()" style="color:#e74c3c; cursor:pointer; z-index:10;"><span class="material-icons-round">logout</span></div></div>
         </div>
         <div class="grid">
-          <div class="glass-card-menu" onclick="openLink('log')"><span class="material-icons-round card-icon">edit_note</span><span class="card-txt">수업일지</span></div>
-          <div class="glass-card-menu" onclick="openHoursModal()"><span class="material-icons-round card-icon">schedule</span><span class="card-txt">시수 조회</span></div>
-          <div class="glass-card-menu" onclick="openLink('grades')"><span class="material-icons-round card-icon">assignment_turned_in</span><span class="card-txt">성적 제출</span></div>
-          <div class="glass-card-menu homeroom-featured" onclick="openHomeroomModal()"><span class="menu-badge-new">new</span><span class="material-icons-round card-icon">supervisor_account</span><span class="card-txt">담임 업무</span></div>
+          <button type="button" class="glass-card-menu" data-ph-page="lesson-log-page" onclick="openLink('log')"><span aria-hidden="true" class="material-icons-round card-icon">edit_note</span><span class="card-txt">수업일지</span></button>
+          <button type="button" class="glass-card-menu" data-ph-page="hours-modal" onclick="openHoursModal()"><span aria-hidden="true" class="material-icons-round card-icon">schedule</span><span class="card-txt">시수 조회</span></button>
+          <button type="button" class="glass-card-menu" onclick="openLink('grades')"><span aria-hidden="true" class="material-icons-round card-icon">assignment_turned_in</span><span class="card-txt">성적 제출</span></button>
+          <button type="button" class="glass-card-menu homeroom-featured" data-ph-page="homeroom-modal" onclick="openHomeroomModal()"><span class="menu-badge-new">new</span><span aria-hidden="true" class="material-icons-round card-icon">supervisor_account</span><span class="card-txt">담임 업무</span></button>
         </div>
-        <button class="btn-action btn-timetable" onclick="openTimetableModal()"><span class="material-icons-round">calendar_month</span><span class="btn-action-label">주간 시간표</span></button>
-        <button class="btn-action btn-info" onclick="openInfoModal()"><span class="material-icons-round">info</span><span class="btn-action-label">학원 정보 및 연락처</span></button>
+        <button type="button" class="btn-action btn-timetable" data-ph-page="timetable-modal" onclick="openTimetableModal()"><span aria-hidden="true" class="material-icons-round">calendar_month</span><span class="btn-action-label">주간 시간표</span></button>
+        <button type="button" class="btn-action btn-info" data-ph-page="info-modal" onclick="openInfoModal()"><span aria-hidden="true" class="material-icons-round">info</span><span class="btn-action-label">학원 정보 및 연락처</span></button>
       </div>
       <div id="dashboard-main">
         <div id="desktop-kpi-board" class="desktop-kpi-board">
           <div class="desktop-kpi-card">
             <div class="desktop-kpi-label">2개월 수업 건수</div>
-            <div id="kpi-class-count" class="desktop-kpi-value">0건</div>
+            <div id="kpi-class-count" class="desktop-kpi-value">—</div>
             <div class="desktop-kpi-sub">정규/보강 포함 실수업 기준</div>
           </div>
           <div class="desktop-kpi-card clickable" onclick="openKpiDetailModal('hours')">
             <div class="desktop-kpi-label">2개월 인정 시수</div>
-            <div id="kpi-hours" class="desktop-kpi-value">0.0H</div>
+            <div id="kpi-hours" class="desktop-kpi-value">—</div>
             <div class="desktop-kpi-sub">현재 조회 강사 기준</div>
           </div>
           <div class="desktop-kpi-card clickable" onclick="openKpiDetailModal('missing')">
             <div class="desktop-kpi-label">수업일지 미제출 건수</div>
-            <div id="kpi-missing-log" class="desktop-kpi-value">-</div>
-            <div id="kpi-missing-sub" class="desktop-kpi-sub">Class Log 기준</div>
+            <div id="kpi-missing-log" class="desktop-kpi-value">—</div>
+            <div id="kpi-missing-sub" class="desktop-kpi-sub">수업일지 조회 중</div>
           </div>
         </div>
         <div id="admin-desktop-ops-board" class="admin-ops-board" aria-live="polite"></div>
@@ -4721,20 +4721,31 @@
         </div>
         <div id="desktop-event-board" class="desktop-event-board">
           <div class="desktop-event-head">
-            <div class="desktop-event-title">📆 주요 일정 캘린더</div>
+            <h2 class="desktop-event-title">주요 일정</h2>
             <div class="desktop-event-tools">
-              <button class="desktop-event-btn" onclick="changeEventMonth(-1)">‹</button>
+              <button type="button" class="desktop-event-btn" aria-label="이전 달 일정" title="이전 달 일정" onclick="changeEventMonth(-1)"><span class="material-icons-round" aria-hidden="true">chevron_left</span></button>
               <div id="event-month-title" class="desktop-event-month">----</div>
-              <button class="desktop-event-btn" onclick="changeEventMonth(1)">›</button>
-              <button class="desktop-event-btn" onclick="loadEventCalendarData()">↻</button>
+              <button type="button" class="desktop-event-btn" aria-label="다음 달 일정" title="다음 달 일정" onclick="changeEventMonth(1)"><span class="material-icons-round" aria-hidden="true">chevron_right</span></button>
+              <button type="button" class="desktop-event-btn" aria-label="일정 새로고침" title="일정 새로고침" onclick="loadEventCalendarData()"><span class="material-icons-round" aria-hidden="true">refresh</span></button>
             </div>
           </div>
-          <input id="event-search-input" class="desktop-event-search" type="text" placeholder="대상/이벤트명/비고 검색" oninput="filterEventCalendar()">
+          <input id="event-search-input" class="desktop-event-search" type="search" aria-label="일정 검색" placeholder="대상·일정명·비고 검색" oninput="filterEventCalendar(true)">
           <div class="desktop-event-layout" style="margin-top:8px;">
             <div class="desktop-event-cal">
               <div id="desktop-event-grid" class="desktop-event-grid"></div>
             </div>
-            <div id="desktop-event-list" class="desktop-event-list"></div>
+            <div class="event-results">
+              <div class="event-results-head">
+                <strong id="event-result-count" role="status"></strong>
+                <button type="button" id="event-reset-day" hidden onclick="selectEventDay(null)">월 전체 보기</button>
+              </div>
+              <div id="desktop-event-list" class="desktop-event-list" tabindex="0" role="region" aria-label="일정 목록"></div>
+              <nav id="event-list-pages" aria-label="일정 목록 페이지" hidden>
+                <button type="button" id="event-page-prev" onclick="changeEventListPage(-1)" aria-label="이전 일정 목록">이전</button>
+                <span id="event-page-number" aria-live="polite"></span>
+                <button type="button" id="event-page-next" onclick="changeEventListPage(1)" aria-label="다음 일정 목록">다음</button>
+              </nav>
+            </div>
           </div>
         </div>
       </div>
@@ -5940,7 +5951,7 @@
 <script src="./student-gender-icons.js?v=530"></script>
 <script src="./enrollment-grades.js?v=532"></script>
 <script src="./portal-runtime-config.js?v=527"></script>
-<script src="./portal-release-notes.js?v=575"></script>
+<script src="./portal-release-notes.js?v=576"></script>
 <script src="./portal-direct-bootstrap.js?v=566"></script>
 <script src="./access-upload-direct.js?v=519"></script>
 <script src="./access-dashboard-direct.js?v=intranet-combined-20260911"></script>
@@ -6588,7 +6599,7 @@
   window.appState.teacherHoursDashboardPending = window.appState.teacherHoursDashboardPending || {};
   window.appState.studentStatsWarmupStarted = window.appState.studentStatsWarmupStarted || false;
   window.appState.studentManagementWarmupStarted = window.appState.studentManagementWarmupStarted || false;
-  const APP_VERSION = 'v575';
+  const APP_VERSION = 'v576';
   const SYNCHRO_PORTAL_API_URL = 'https://synchro-s.vercel.app/api/portal/student-timetables';
   const TEACHER_PORTAL_FIREBASE_CONFIG = {
     apiKey: 'AIzaSyCFM21ZxgwIYwmjRPaAOp5bL9Kprqiyppg',
@@ -6806,6 +6817,9 @@
   let eventRawData = [];
   let eventFilteredData = [];
   let eventSelectedDay = null;
+  let eventLoadState = 'loading';
+  let eventListPage = 0;
+  const EVENT_PAGE_SIZE = 40;
   let loginPendingTimer = null;
   let homeroomBootstrapLoaded = false;
   let homeroomBootstrapPending = false;
@@ -6817,7 +6831,6 @@
     if (el) el.innerText = APP_VERSION;
   }
   renderAppVersionBadge();
-  const PORTAL_LOGO_SOURCE_URL = 'https://raw.githubusercontent.com/whdtjd5294/whdtjd5294.github.io/main/sedu_logo.png';
   const SIGN_STAMP_URL = 'https://github.com/whdtjd5294/whdtjd5294.github.io/blob/main/sign.png?raw=true';
 
   function normalizeProfileImageUrl(url) {
@@ -7248,47 +7261,6 @@
     return raw.replace(/:(\d{2})(?=\s*(?:~|$))/g, '');
   }
 
-  function applyPortalLogoPastel() {
-    const logoImgEl = null; // Login uses the current portal vector mark, not the legacy pastel logo.
-    if (logoImgEl) logoImgEl.src = PORTAL_LOGO_SOURCE_URL;
-    document.documentElement.style.setProperty('--portal-logo-url', `url("${PORTAL_LOGO_SOURCE_URL}")`);
-
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = function() {
-      try {
-        const canvas = document.createElement('canvas');
-        canvas.width = img.naturalWidth || img.width;
-        canvas.height = img.naturalHeight || img.height;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-        ctx.drawImage(img, 0, 0);
-        ctx.globalCompositeOperation = 'source-atop';
-        const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-        grad.addColorStop(0, 'rgba(37, 99, 235, 0.86)');
-        grad.addColorStop(0.52, 'rgba(59, 130, 246, 0.80)');
-        grad.addColorStop(1, 'rgba(56, 189, 248, 0.86)');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        ctx.globalCompositeOperation = 'screen';
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.globalCompositeOperation = 'source-over';
-
-        const pastelUrl = canvas.toDataURL('image/png');
-        if (logoImgEl) logoImgEl.src = pastelUrl;
-        document.documentElement.style.setProperty('--portal-logo-url', `url("${pastelUrl}")`);
-      } catch (e) {
-        if (logoImgEl) logoImgEl.src = PORTAL_LOGO_SOURCE_URL;
-      }
-    };
-    img.onerror = function() {
-      if (logoImgEl) logoImgEl.src = PORTAL_LOGO_SOURCE_URL;
-    };
-    img.src = PORTAL_LOGO_SOURCE_URL;
-  }
-
   function normalizeTeacherName(name) {
     return String(name || '')
       .normalize('NFKC')
@@ -7345,7 +7317,15 @@
     classCountEl.innerText = stats.pending ? '—' : `${stats.classCount || 0}건`;
     hoursEl.innerText = stats.pending ? '—' : `${formatRecognizedHours(stats.hours)}H`;
     missEl.innerText = stats.missingText || '-';
-    missSub.innerText = stats.missingSub || 'Class Log 기준';
+    missSub.innerText = stats.missingSub || '수업일지 기준';
+    if (stats.pending) {
+      dashboardKpiMissingRows = [];
+      const message = '<p>' + escapeHtml_(missSub.innerText) + '</p>';
+      dashboardKpiDetail.missing = { title: '수업일지 미제출 건수 상세', html: message };
+      dashboardKpiDetail.makeup = { title: '보강 / 보충', html: message };
+    }
+    const openDetail = document.getElementById('kpi-detail-modal');
+    if (openDetail?.style.display === 'flex' && openDetail.dataset.type) openKpiDetailModal(openDetail.dataset.type);
     if(window.renderPortalHome) window.renderPortalHome(stats);
   }
 
@@ -7355,6 +7335,7 @@
     const bodyEl = document.getElementById('kpi-detail-body');
     if (!modal || !titleEl || !bodyEl) return;
 
+    modal.dataset.type = type;
     const detail = dashboardKpiDetail[type];
     if (!detail) {
       titleEl.innerText = 'KPI 상세';
@@ -7413,8 +7394,10 @@
   }
 
   function agreeMissingKpiDate(dateKey) {
-    if (!dateKey) return;
+    if (!dateKey || !currentUser?.uid || currentUser.staffReadOnly) return;
+    const viewKey = currentHoursViewKey();
     const targetRow = (dashboardKpiMissingRows || []).find(r => r.dateKey === dateKey);
+    if (!targetRow || normalizeTeacherName(targetRow.teacher) !== normalizeTeacherName(viewTeacherName || currentUser.name)) return;
     const rows = buildMissingKpiAgreementRows(targetRow);
     const rowId = String(dateKey).replace(/[^0-9]/g, '');
     const btn = document.getElementById(`kpi-miss-btn-${rowId}`);
@@ -7428,6 +7411,10 @@
       btn.innerText = '반영 중';
     }
     saveClassLogRowsDirect_({ rows: rows }, function(res) {
+      if (viewKey !== currentHoursViewKey()) {
+        if (res?.success) clearClassLogOverviewCacheForRows(rows);
+        return;
+      }
       if (!res || !res.success || res.supabaseSynced === false || !res.hoursAgreement || res.hoursAgreement.signed !== true) {
         if (btn) {
           btn.disabled = false;
@@ -7473,6 +7460,7 @@
       }
       showToast(`${dateKey} 시수 동의를 완료했습니다.`);
     }, function(err) {
+      if (viewKey !== currentHoursViewKey()) return;
       if (btn) {
         btn.disabled = false;
         btn.innerText = '시수 동의';
@@ -7569,45 +7557,54 @@
     fetchTeacherPeriodEntries_({year,month0,teacherName:teacher},forceRefresh===true).then(function(entries){
       if(id!==desktopPeriodLoadId_ || uid!==currentUser.uid || teacher!==(viewTeacherName||currentUser.name) || year!==currentYear || month0!==currentMonth)return;
       const rows=parseTeacherDataEntries(entries).filter(r=>normalizeTeacherName(r.teacher)===normalizeTeacherName(teacher)&&PortalPeriod.contains(r,year,month0));
-      const stats={total:0,classCount:0,makeupCount:0};
-      rows.forEach(function(r){const hours=getCalculatedHours(r);stats.total+=hours;if(hours>0)stats.classCount++;if(/보강|보충|직보/.test(r.status||''))stats.makeupCount++;});
+      const makeupRows=rows.filter(r=>/보강|보충|직보/.test(r.status||''));
+      const stats={total:0,classCount:0,makeupCount:makeupRows.length,makeupRows};
+      rows.forEach(function(r){const hours=getCalculatedHours(r);stats.total+=hours;if(hours>0)stats.classCount++;});
       window.portalHoursPeriodProjection={key:periodKey,rows,pending:false};
       if(note)note.innerHTML='<strong>'+PortalPeriod.label(year,month0)+'</strong><span>'+stats.classCount+'건 · '+formatRecognizedHours(stats.total)+'H</span><div class="portal-period-breakdown">'+PortalPeriod.months(year,month0).map(function(m){const monthRows=rows.filter(r=>PortalPeriod.rowDate(r).slice(0,7)===m.monthKey),hours=monthRows.reduce((n,r)=>n+getCalculatedHours(r),0);return '<span>'+m.monthKey+': '+formatRecognizedHours(hours)+'H</span>';}).join('')+'</div><span>아래 달력·시수 동의·월별 정산은 '+(month0+1)+'월 기준입니다.</span>';
       paintDesktopPeriodKpis_(stats);
     }).catch(function(error){
-      if(id!==desktopPeriodLoadId_ || uid!==currentUser.uid)return;
+      if(id!==desktopPeriodLoadId_ || uid!==currentUser.uid || teacher!==(viewTeacherName||currentUser.name) || year!==currentYear || month0!==currentMonth)return;
       window.portalHoursPeriodProjection={key:periodKey,rows:[],error:true};
-      renderDesktopKpi({pending:true,missingText:'—',missingSub:'두 달 조회 실패 · 정보 새로 읽기로 재시도'});
+      renderDesktopKpi({pending:true,missingText:'—',missingSub:'두 달 합계를 불러오지 못했습니다.'});
       if(note)note.innerHTML='<strong>'+PortalPeriod.label(year,month0)+'</strong><span role="status">두 달 합계 조회 실패 · 표시된 월별 내역만 확인할 수 있습니다.</span>';
     });
   }
 
   function paintDesktopPeriodKpis_(localStats) {
     const targetTeacher = normalizeTeacherName(viewTeacherName || currentUser.name || '');
-    // Hour detail remains month-specific and opens the original monthly calendar.
+    const makeupLessons = localStats.makeupRows.map(row =>
+      `<div class="kpi-row"><div>${escapeHtml_(row.dateKey)}</div><div>${renderPortalStudentName_(row.student,row)}</div><div>${escapeHtml_(row.status)}</div><div>${formatRecognizedHours(getCalculatedHours(row))}H</div></div>`
+    );
+    dashboardKpiDetail.makeup = {
+      title: PortalPeriod.label(currentYear,currentMonth) + ' 보강 / 보충',
+      html: makeupLessons.length
+        ? '<div class="kpi-detail-table"><div class="kpi-row head"><div>수업일</div><div>학생</div><div>구분</div><div>인정 시수</div></div>' + makeupLessons.join('') + '</div>'
+        : '<p>선택한 두 달에 보강·보충 수업이 없습니다.</p>'
+    };
     renderDesktopKpi({
       classCount: localStats.classCount || 0,
       hours: localStats.total || 0,
-        makeupCount: localStats.makeupCount || 0,
-      missingText: '조회중...',
-      missingSub: 'Class Log 집계 중'
+      makeupCount: localStats.makeupCount || 0,
+      missingText: '—',
+      missingSub: '수업일지 조회 중'
     });
     const key=window.portalHoursPeriodProjection.key;
     const year=currentYear,month0=currentMonth,uid=currentUser.uid;
     Promise.all(PortalPeriod.months(year,month0).map(m=>new Promise(resolve=>getLogOverviewMonth(m.year,m.month0,resolve)))).then(function(parts) {
-      if(currentUser.uid!==uid || !window.portalHoursPeriodProjection || key!==window.portalHoursPeriodProjection.key)return;
+      if(currentUser.uid!==uid || normalizeTeacherName(viewTeacherName || currentUser.name)!==targetTeacher || year!==currentYear || month0!==currentMonth || key!==window.portalHoursPeriodProjection?.key)return;
       let overview;try{overview=PortalPeriod.mergeOverviews(parts);}catch(error){overview=null;}
       if (!overview || !overview.success || !overview.dayMap) {
         dashboardKpiDetail.missing = {
           title: '수업일지 미제출 건수 상세',
-          html: '<div style="padding:14px; color:#64748b;">Class Log 데이터를 불러오지 못해 상세 내역을 표시할 수 없습니다.</div>'
+          html: '<div style="padding:14px; color:#64748b;">수업일지를 불러오지 못했습니다.</div>'
         };
         return renderDesktopKpi({
           classCount: localStats.classCount || 0,
           hours: localStats.total || 0,
-        makeupCount: localStats.makeupCount || 0,
-          missingText: '-',
-          missingSub: 'Class Log 조회 실패'
+          makeupCount: localStats.makeupCount || 0,
+          missingText: '—',
+          missingSub: '수업일지 조회 실패'
         });
       }
       let missing = 0;
@@ -7653,7 +7650,7 @@
               <div>${escapeHtml_(r.status)}</div>
               <div>${renderKpiMissingStudentsHtml(r)}</div>
               <div class="kpi-miss-cell">
-                <button class="kpi-miss-btn ${agreedCls}" id="kpi-miss-btn-${rowId}" ${r.agreed ? 'disabled' : ''} onclick="agreeMissingKpiDate('${escapeHtml_(r.dateKey)}')">${btnText}</button>
+                ${currentUser.staffReadOnly ? (r.agreed ? '동의 완료' : '미동의') : `<button class="kpi-miss-btn ${agreedCls}" id="kpi-miss-btn-${rowId}" ${r.agreed ? 'disabled' : ''} onclick="agreeMissingKpiDate('${escapeHtml_(r.dateKey)}')">${btnText}</button>`}
                 <img id="kpi-row-stamp-${rowId}" class="kpi-row-stamp ${r.agreed ? 'signed' : ''}" src="${SIGN_STAMP_URL}" alt="동의 도장" onerror="this.style.display='none';">
               </div>
             </div>`;
@@ -8788,8 +8785,7 @@
       else location.reload();
   }
   
-  function updateGreetingCard() {
-    const h = new Date().getHours();
+  function updateGreetingCard(h) {
     let bgClass = 'bg-pm5';
     let title = '감성 넘치는 밤 🌙';
     let sub = '좋은 꿈 꾸세요.';
@@ -8801,18 +8797,12 @@
     else if (h >= 17 && h < 20) { bgClass='bg-pm3'; title="저녁이 다가오네요 🌆"; sub="오늘 하루도 잘 마무리해봐요."; } 
     else if (h >= 20 && h < 22) { bgClass='bg-pm4'; title="수고 많으셨습니다 🏠"; sub="조심히 퇴근하고 푹 쉬세요."; }
 
-    [
-      { card: 'mobile-greeting-card', title: 'mobile-gc-title-text', sub: 'mobile-gc-sub-text', extra: ' mobile-top-greeting' }
-    ].forEach(function(target) {
-      const c = document.getElementById(target.card);
-      if (!c) return;
-      const t = document.getElementById(target.title);
-      const s = document.getElementById(target.sub);
-      c.className = `greeting-card-bg${target.extra}`;
-      c.classList.add(bgClass);
-      if (t) t.innerText = title;
-      if (s) s.innerText = sub;
-    });
+    const card = document.getElementById('mobile-greeting-card');
+    if (!card || card.classList.contains(bgClass)) return;
+    card.classList.remove('bg-am1', 'bg-am2', 'bg-am3', 'bg-pm1', 'bg-pm2', 'bg-pm3', 'bg-pm4', 'bg-pm5');
+    card.classList.add(bgClass);
+    document.getElementById('mobile-gc-title-text').textContent = title;
+    document.getElementById('mobile-gc-sub-text').textContent = sub;
   }
   
   function openLink(k){
@@ -8863,12 +8853,10 @@
         document.getElementById('remember-pw').checked = rememberPw;
         if(rememberId && savedId) document.getElementById('inputId').value=savedId;
         localStorage.removeItem('sedu_saved_pw');
-        applyPortalLogoPastel();
         currentWeekStart = getMonday(new Date());
         let y = new Date().getFullYear();
         let m = String(new Date().getMonth() + 1).padStart(2, '0');
         document.getElementById('stats-month-picker').value = `${y}-${m}`;
-        updateGreetingCard();
         updateLoginDateTime();
         if (loginClockTimer) clearInterval(loginClockTimer);
         loginClockTimer = setInterval(updateLoginDateTime, 1000);
@@ -15828,9 +15816,9 @@ window.SeduHubAdapter={
     const end = eventDayKey(next.getFullYear(), next.getMonth(), 1);
     monthTitle.innerText = year + '. ' + String(month0 + 1).padStart(2, '0');
     eventRawData = []; eventFilteredData = [];
+    eventListPage = 0;
+    eventLoadState = 'loading';
     renderEventCalendarPanel();
-    const list = document.getElementById('desktop-event-list');
-    if (list) list.textContent = 'S-LMS 일정을 불러오고 있습니다.';
     return initializeTeacherPortalFirebaseAuth_().then(function(state) {
       if (!state.auth.currentUser) throw new Error('다시 로그인해 주세요.');
       return Promise.all(['date', 'isoDate', 'eventDate'].map(function(field) {
@@ -15848,10 +15836,12 @@ window.SeduHubAdapter={
           target: String(item.target || item.targetSchool || item.school || ''), note: String(item.note || '') });
       }); });
       eventRawData = Array.from(rows.values()).filter(function(row) { return row.title; }).sort(function(a,b) { return a.dateKey.localeCompare(b.dateKey) || a.title.localeCompare(b.title,'ko'); });
+      eventLoadState = 'ready';
       filterEventCalendar();
     }).catch(function(error) {
       if (id !== eventLoadId_) return;
-      if (list) list.innerHTML = '<div role="alert">S-LMS 일정을 불러오지 못했습니다. <button type="button" onclick="loadEventCalendarData()">다시 불러오기</button></div>';
+      eventLoadState = 'error';
+      renderEventCalendarPanel();
       console.warn('S-LMS event read failed', error);
     });
   }
@@ -15864,7 +15854,9 @@ window.SeduHubAdapter={
     loadEventCalendarData();
   }
 
-  function filterEventCalendar() {
+  function filterEventCalendar(clearDay) {
+    if (clearDay) eventSelectedDay = null;
+    eventListPage = 0;
     const q = String((document.getElementById('event-search-input') || {}).value || '').trim().toLowerCase();
     if (!q) eventFilteredData = eventRawData.slice();
     else {
@@ -15886,37 +15878,55 @@ window.SeduHubAdapter={
 
     const first = new Date(eventYear, eventMonth, 1).getDay();
     const last = new Date(eventYear, eventMonth + 1, 0).getDate();
-    const dayMap = {};
-    (eventFilteredData || []).forEach(e => {
-      const k = e.dateKey || eventDayKey(eventYear, eventMonth, e.day);
-      if (!dayMap[k]) dayMap[k] = [];
-      dayMap[k].push(e);
-    });
-
-    let html = '<div class="desktop-event-week" style="color:#ef4444;">일</div><div class="desktop-event-week">월</div><div class="desktop-event-week">화</div><div class="desktop-event-week">수</div><div class="desktop-event-week">목</div><div class="desktop-event-week">금</div><div class="desktop-event-week" style="color:#2563eb;">토</div>';
-    for (let i = 0; i < first; i++) html += '<div class="desktop-event-day empty"></div>';
+    const counts = new Map();
+    eventFilteredData.forEach(row => counts.set(row.day, (counts.get(row.day) || 0) + 1));
+    const focusedDay = document.activeElement?.dataset.eventDay;
+    const weekdays = ['일','월','화','수','목','금','토'];
+    let html = weekdays.map(label => `<div class="desktop-event-week">${label}</div>`).join('');
+    for (let i = 0; i < first; i++) html += '<div aria-hidden="true"></div>';
     for (let d = 1; d <= last; d++) {
-      const key = eventDayKey(eventYear, eventMonth, d);
-      const arr = dayMap[key] || [];
-      const has = arr.length > 0;
-      const selected = eventSelectedDay === d ? ' selected' : '';
-      html += `<div class="desktop-event-day${has ? ' has' : ''}${selected}" onclick="selectEventDay(${d})"><div class="desktop-event-day-num">${d}</div>${has ? `<span class="desktop-event-day-count">${arr.length}건</span>` : ''}</div>`;
+      const count = counts.get(d) || 0;
+      const selected = eventSelectedDay === d;
+      const label = `${eventYear}년 ${eventMonth + 1}월 ${d}일${eventLoadState === 'ready' ? ', 일정 ' + count + '건' : ''}`;
+      html += `<button type="button" data-event-day="${d}" class="desktop-event-day${count ? ' has' : ''}${selected ? ' selected' : ''}" aria-label="${label}" aria-pressed="${selected}" onclick="selectEventDay(${d})"><span class="desktop-event-day-num">${d}</span>${count ? `<span class="desktop-event-day-count">${count}건</span>` : ''}</button>`;
     }
     grid.innerHTML = html;
+    if (focusedDay) grid.querySelector(`[data-event-day="${focusedDay}"]`)?.focus({ preventScroll: true });
+    renderEventList();
+  }
 
-    let list = [];
-    if (eventSelectedDay) {
-      const k = eventDayKey(eventYear, eventMonth, eventSelectedDay);
-      list = dayMap[k] || [];
-    } else {
-      list = (eventFilteredData || []).slice(0, 40);
+  function renderEventList() {
+    const listEl = document.getElementById('desktop-event-list');
+    const summary = document.getElementById('event-result-count');
+    const pages = document.getElementById('event-list-pages');
+    const reset = document.getElementById('event-reset-day');
+    reset.hidden = !eventSelectedDay;
+    pages.hidden = true;
+    listEl.scrollTop = 0;
+    if (eventLoadState !== 'ready') {
+      summary.textContent = eventLoadState === 'error' ? '일정을 불러오지 못했습니다.' : '일정을 불러오는 중입니다.';
+      listEl.hidden = eventLoadState === 'loading';
+      listEl.innerHTML = eventLoadState === 'error' ? '<button type="button" onclick="loadEventCalendarData()">다시 불러오기</button>' : '';
+      return;
     }
+    const list = eventSelectedDay ? eventFilteredData.filter(row => row.day === eventSelectedDay) : eventFilteredData;
+    const period = eventSelectedDay ? `${eventMonth + 1}월 ${eventSelectedDay}일` : `${eventMonth + 1}월 전체`;
+    summary.textContent = `${period} · 일정 ${list.length}건`;
+    listEl.hidden = false;
     if (!list.length) {
       listEl.innerHTML = '<div class="desktop-event-empty">표시할 일정이 없습니다.</div>';
       return;
     }
-    list.sort((a, b) => String(a.dateKey).localeCompare(String(b.dateKey)) || String(a.title).localeCompare(String(b.title), 'ko'));
-    listEl.innerHTML = list.map(e => {
+    const totalPages = Math.ceil(list.length / EVENT_PAGE_SIZE);
+    eventListPage = Math.max(0, Math.min(eventListPage, totalPages - 1));
+    if (totalPages > 1) {
+      pages.hidden = false;
+      document.getElementById('event-page-prev').disabled = eventListPage === 0;
+      document.getElementById('event-page-next').disabled = eventListPage === totalPages - 1;
+      document.getElementById('event-page-number').textContent = `${eventListPage + 1} / ${totalPages}`;
+    }
+    const offset = eventListPage * EVENT_PAGE_SIZE;
+    listEl.innerHTML = list.slice(offset, offset + EVENT_PAGE_SIZE).map(e => {
       return `<div class="desktop-event-item">
         <div class="desktop-event-item-date">${escapeHtml_(e.dateKey || '-')}</div>
         <div class="desktop-event-item-title">${escapeHtml_(e.title || '(제목 없음)')}</div>
@@ -15927,8 +15937,17 @@ window.SeduHubAdapter={
   }
 
   function selectEventDay(day) {
-    eventSelectedDay = day;
+    const previousDay = eventSelectedDay;
+    eventSelectedDay = day === previousDay ? null : day;
+    eventListPage = 0;
     renderEventCalendarPanel();
+    if (day === null && previousDay) document.querySelector(`[data-event-day="${previousDay}"]`)?.focus();
+  }
+
+  function changeEventListPage(offset) {
+    eventListPage += offset;
+    renderEventList();
+    document.getElementById('desktop-event-list').focus({ preventScroll: true });
   }
 
   function refreshCurrentHours() {
@@ -27630,10 +27649,10 @@ window.SeduHubAdapter={
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <link rel="stylesheet" href="hours-history.css?v=533">
 <script src="hours-history.js?v=533"></script>
-<link rel="stylesheet" href="portal-home.css?v=537">
+<link rel="stylesheet" href="portal-home.css?v=576">
 <link rel="stylesheet" href="hours-desktop.css?v=572">
 <script src="portal-mobile.js?v=565"></script>
-<script src="portal-home.js?v=575"></script>
+<script src="portal-home.js?v=576"></script>
 <link rel="stylesheet" href="lesson-log-editor.css?v=571">
 <script src="lesson-logs-config.js?v=2"></script>
 <script src="lesson-log-editor.js?v=571"></script>
