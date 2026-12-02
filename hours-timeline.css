@@ -1,0 +1,173 @@
+#hours-modal #daily-detail {
+  --timeline-ink: #162e50;
+  --timeline-muted: #526680;
+  --timeline-line: #d9e3f0;
+  container: hours-detail / inline-size;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+#hours-modal #daily-detail .day-summary-box {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 0 0 16px;
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--timeline-line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+#daily-detail .day-summary-left { gap: 6px; }
+#daily-detail .day-label { margin: 0; color: var(--timeline-ink); font-size: 20px; white-space: normal; }
+#daily-detail .day-label > span { font-size: 13px; font-weight: 600; color: var(--timeline-muted); white-space: nowrap; }
+#daily-detail .day-summary-right { align-items: flex-end; gap: 4px; }
+#daily-detail .day-summary-kicker { color: var(--timeline-muted); }
+#daily-detail .day-total { color: #174a89; font-size: 21px; font-variant-numeric: tabular-nums; }
+#daily-detail .hours-day-meta { justify-content: flex-start; align-items: center; gap: 7px; margin: 0; font-size: 12px; color: var(--timeline-muted); }
+#daily-detail .hours-day-pill.signed { color: #166348; background: #edf8f1; border-color: #c7e7d3; }
+
+.hours-timeline {
+  --time-width: 48px;
+  list-style: none;
+  padding: 0;
+  margin: 18px 0 0;
+}
+.hours-time-slot {
+  display: grid;
+  grid-template-columns: var(--time-width) minmax(0, 1fr);
+  column-gap: 16px;
+  position: relative;
+  padding: 0 0 16px;
+}
+.hours-time-slot:last-child { padding-bottom: 0; }
+.hours-time-slot:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--time-width) + 4px);
+  top: 19px;
+  bottom: -19px;
+  width: 1px;
+  background: var(--timeline-line);
+}
+.hours-slot-time {
+  padding-top: 12px;
+  align-self: start;
+  position: relative;
+  text-align: end;
+  word-break: keep-all;
+  color: #34557b;
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.hours-slot-time::after {
+  content: "";
+  position: absolute;
+  right: -8px;
+  top: 17px;
+  width: 7px;
+  height: 7px;
+  box-sizing: border-box;
+  border: 2px solid #4777b4;
+  border-radius: 50%;
+  background: #fff;
+}
+.hours-slot-lessons { min-width: 0; display: grid; gap: 6px; }
+#hours-modal #daily-detail .hours-timeline-lesson {
+  display: flex !important;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 7px;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #dae4ef;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: none;
+}
+.hours-lesson-heading, .hours-lesson-meta { display: flex; align-items: baseline; gap: 8px; }
+.hours-lesson-heading { justify-content: space-between; }
+#daily-detail .hours-lesson-heading .class-title,
+#daily-detail .hours-lesson-heading .class-student {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  line-height: 1.45;
+  font-size: 15px;
+  font-weight: 750;
+  color: var(--timeline-ink);
+}
+#daily-detail .hours-lesson-heading .class-hours { flex: none; font-size: 15px; font-weight: 750; line-height: 1.45; font-variant-numeric: tabular-nums; color: #234d83; }
+#daily-detail .class-hours small { font-size: 11px; margin-inline-start: 2px; }
+.hours-lesson-meta { flex-wrap: wrap; align-items: center; gap: 6px; }
+#daily-detail .hours-lesson-meta .class-sub { font-size: 12px; color: var(--timeline-muted); font-variant-numeric: tabular-nums; line-height: 1.35; }
+.hours-lesson-type { color: #235185; background: #eaf3ff; border-radius: 4px; padding: 2px 6px; font-size: 11px; line-height: 1.4; font-weight: 700; }
+.hours-lesson-type.type-one { color: #65389a; background: #f3edff; }
+.hours-lesson-type:is(.type-makeup, .type-supplement, .type-two) { color: #11634d; background: #e9f7f1; }
+.hours-lesson-type.type-cancel { color: #9b363e; background: #fff0f0; }
+.hours-lesson-type.type-absent { color: #485463; background: #edf1f5; }
+
+#hours-modal #daily-detail .log-toggle {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 4px;
+  padding-top: 6px;
+  margin-top: 1px;
+  border: 0;
+  border-top: 1px solid #edf1f6;
+  overflow: visible;
+  background: transparent;
+  border-radius: 0;
+}
+#hours-modal #daily-detail .log-btn {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 0 9px;
+  font-family: inherit;
+  font-weight: 650;
+  font-size: 12px;
+  border: 1px solid #d6dfea;
+  border-radius: 6px;
+  background: #fff;
+  color: #455974;
+}
+#hours-modal #daily-detail .log-btn.active.submit { border-color: #a7cdb9; color: #165e3b; background: #edf8f1; }
+#hours-modal #daily-detail .log-btn.active.miss { border-color: #e8bf9a; color: #884010; background: #fff3e7; }
+#hours-modal #daily-detail .log-btn.issue { margin-inline-start: auto; border-color: transparent; background: transparent; color: #8b481e; }
+#hours-modal #daily-detail .log-btn.issue.active { background: #fff3e7; }
+#hours-modal #daily-detail .log-btn:not(:disabled):hover { border-color: #849bb9; }
+#hours-modal #daily-detail .log-btn:focus-visible, #daily-detail .log-reason:focus-visible {
+  outline: 2px solid #265fa9;
+  outline-offset: 1px;
+}
+#hours-modal #daily-detail .log-reason { width: 100%; min-width: 0; box-sizing: border-box; min-height: 40px; font-size: 14px; }
+#hours-modal #daily-detail .hours-issue-state { box-sizing: border-box; overflow-wrap: anywhere; }
+#daily-detail .hours-empty-state { padding: 24px 12px; color: var(--timeline-muted); text-align: center; }
+
+#daily-detail .btn-log-submit { min-height: 44px; box-shadow: none; border-radius: 8px; background: #1e55a4; }
+#daily-detail .btn-log-submit::after, #daily-detail .submit-sign::before { display: none; }
+#daily-detail .submit-sign { border: 0; border-radius: 6px; box-shadow: none; background: #f5f8fc; color: #43546a; font-weight: 550; }
+
+@container hours-detail (max-width: 330px) {
+  .hours-timeline { --time-width: 38px; }
+  .hours-time-slot { column-gap: 13px; }
+  #hours-modal #daily-detail .hours-timeline-lesson { padding: 9px 8px; }
+  #hours-modal #daily-detail .log-btn { padding-inline: 6px; }
+  .hours-slot-time { font-size: 12px; }
+}
+@media (pointer: coarse) {
+  #hours-modal #daily-detail .log-btn { min-height: 44px; }
+  #hours-modal #daily-detail .log-reason { font-size: 16px; }
+}

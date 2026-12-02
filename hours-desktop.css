@@ -1,4 +1,3 @@
-.hours-cal-types { display: contents; }
 .hours-date-context {
   position: absolute;
   width: 1px;
@@ -20,32 +19,13 @@
     .hours-dashboard {
       --hours-stacked: 1;
       display: grid;
-      grid-template: "top" "period" "summary" "calendar" "detail" "students" / minmax(0, 1fr);
+      grid-template: "summary" "calendar" "detail" "students" / minmax(0, 1fr);
       align-content: start;
       align-items: start;
       gap: 14px;
       flex: none;
     }
 
-    #hours-period-note { grid-area: period; padding: 0; }
-    #hours-period-note:empty { display: none; }
-    .hours-toolbar { justify-content: start; }
-    .hours-admin-search { margin-inline-start: auto; }
-    .hours-view-toggle { box-shadow: none; }
-
-    .hours-summary-panel {
-      display: grid;
-      align-items: center;
-      gap: 16px;
-      padding: 16px 20px;
-      border-radius: 14px;
-      background: #f6f9ff;
-    }
-    .hours-month-summary { flex-direction: column; align-items: start; gap: 6px; margin: 0; }
-    .hours-month-total { font-variant-numeric: tabular-nums; }
-    #stats-section { grid-template-columns: repeat(auto-fit, minmax(82px, 1fr)); gap: 4px; }
-    .stat-card { font-family: inherit; padding: 7px 6px; border: 0; border-radius: 6px; background: transparent; }
-    button.stat-card:hover { background: #e7effc; }
     .stat-val, .class-hours, .cal-hours-txt, .day-total { font-variant-numeric: tabular-nums; }
 
     .hours-calendar-panel, .hours-detail-panel, .hours-students-panel {
@@ -56,34 +36,6 @@
     .hours-calendar-panel { padding: 14px; }
     .calendar-header { margin-bottom: 12px; }
     .calendar-header .material-icons-round, .hours-view-btn .material-icons-round { max-width: 1em; overflow: hidden; }
-    .calendar-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; flex: none; }
-    #cal-grid .cal-day {
-      height: auto;
-      min-height: 80px;
-      padding: 7px 4px;
-      gap: 4px;
-      align-items: start;
-      overflow: visible;
-      border-radius: 8px;
-      font-family: inherit;
-      text-align: start;
-      transform: none;
-    }
-    .cal-day > * { flex: none; }
-    .cal-day-num { font-size: 14px; line-height: 1.25; }
-    .cal-hours-txt { font-size: 13px; line-height: 1.3; margin: 0; }
-    .hours-cal-types { display: flex; flex-wrap: wrap; gap: 3px; width: 100%; }
-    .cal-subject-tag {
-      flex: none;
-      max-width: none;
-      padding: 1px 4px;
-      margin: 0;
-      line-height: 16px;
-      font-size: 11px;
-      border-radius: 4px;
-      overflow: visible;
-    }
-
     .hours-detail-panel { padding: 14px; gap: 8px; }
     #daily-detail { padding: 0; background: transparent; overflow: visible; }
     .day-summary-box { box-shadow: none; padding: 0 0 12px; border: 0; border-bottom: 1px solid #e3eaf4; border-radius: 0; background: transparent; }
@@ -138,13 +90,272 @@
   @container hours-sheet (min-width: 760px) {
     body:not(.dashboard-mobile-preview) #hours-modal:not(.hours-mobile-preview) .hours-dashboard {
       --hours-stacked: 0;
-      grid-template: "top top" "period period" "summary summary" "calendar detail" "students students" / minmax(0, 1.12fr) minmax(0, 1fr);
+      grid-template: "summary summary" "calendar detail" "students students" / minmax(0, 1.12fr) minmax(0, 1fr);
     }
-    body:not(.dashboard-mobile-preview) #hours-modal:not(.hours-mobile-preview) .hours-summary-panel { grid-template-columns: auto 1fr; }
   }
   @container hours-sheet (min-width: 1220px) {
     body:not(.dashboard-mobile-preview) #hours-modal:not(.hours-mobile-preview) .hours-dashboard {
-      grid-template: "top top top" "period period period" "summary summary summary" "calendar detail students" / minmax(0, 1.24fr) minmax(0, 1fr) minmax(226px, .56fr);
+      grid-template: "summary summary summary" "calendar detail students" / minmax(0, 1.24fr) minmax(0, 1fr) minmax(226px, .56fr);
     }
   }
+}
+
+/* Keep the month in view and give the selected day room to the right. */
+#hours-modal > .modal-sheet { container: hours-sheet / inline-size; }
+body.home-renewal #ph-page-host > #hours-modal > .modal-sheet {
+  max-width: 1640px !important;
+  align-self: center;
+  box-sizing: border-box;
+}
+body.home-renewal #ph-page-host > #hours-modal.hours-mobile-preview > .modal-sheet {
+  max-width: 560px !important;
+}
+#hours-modal .hours-head {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 18px;
+}
+#hours-modal .hours-title { font-size: 24px; color: #172e50; letter-spacing: -.035em; }
+#hours-modal .hours-head .hours-toolbar {
+  grid-area: auto; justify-content: flex-end; align-items: center; gap: 8px;
+}
+#hours-modal .hours-toolbar .hours-admin-search {
+  margin: 0; min-width: 0; width: min(210px, 100%); box-sizing: border-box; min-height: 40px;
+  border-color: #d4dfeb; border-radius: 9px;
+}
+#hours-modal .hours-admin-search:focus-within { outline: 2px solid #2a60a6; }
+#hours-modal .hours-head .hours-close, #hours-modal .hours-head .hours-view-btn {
+  display: inline-grid; place-items: center; min-width: 40px; height: 40px; padding: 0; border-radius: 7px;
+}
+#hours-modal .hours-close .material-icons-round { font-size: 20px; }
+#hours-modal .hours-view-toggle { padding: 2px; border-radius: 9px; box-shadow: none; }
+#hours-modal .hours-view-btn.active { box-shadow: none; }
+#hours-modal .hh-toggle { border-radius: 8px; padding: 6px 12px; font-size: 13px; }
+#hours-modal .hours-summary-panel {
+  display: grid;
+  grid-template-columns: minmax(110px, .95fr) minmax(0, 5fr);
+  gap: 0; padding: 0; overflow: hidden;
+  color: #182e49; border: 1px solid #d8e3ef; border-radius: 12px; background: white;
+}
+#hours-modal .hours-summary-panel .hours-month-summary {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
+  gap: 6px; align-self: stretch; padding: 14px 18px; margin: 0; color: #fff; background: #19477d;
+}
+#hours-modal .hours-month-kicker { font-size: 12px; color: #e2edff; font-weight: 650; }
+#hours-modal .hours-month-total { font-size: clamp(23px, 2.1vw, 32px); font-weight: 750; color: inherit; }
+#hours-modal .hours-summary-panel #stats-section {
+  grid-template-columns: repeat(5,minmax(0,1fr)); align-items: stretch; gap: 0; padding: 7px;
+}
+#hours-modal .hours-summary-panel .stat-card {
+  position: relative; display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+  min-width: 0; min-height: 54px; padding: 8px clamp(6px, 1.1vw, 18px);
+  border: 0; border-radius: 6px; background: white; box-shadow: none; text-align: start; font: inherit;
+}
+#hours-modal .hours-summary-panel .stat-label { margin: 0 0 4px; color: #506178; font-size: 12px; }
+#hours-modal .hours-summary-panel .stat-val { font-size: 19px; font-variant-numeric: tabular-nums; line-height: 1.2; }
+#hours-modal button.stat-card .stat-label::after { content: '›'; margin-inline-start: 5px; color: #637a94; }
+#hours-modal button.stat-card:hover { background: #f1f6fb; }
+#hours-modal .hours-period-details {
+  grid-column: 1/-1; border-top: 1px solid #e2eaf2; background: #f7f9fc; font-size: 12px;
+}
+#hours-modal .hours-period-details summary {
+  display: flex; gap: 6px; align-items: center; width: fit-content; padding: 0 16px;
+  min-height: 38px; list-style: none; cursor: pointer; color: #36536f; font-weight: 650;
+}
+#hours-modal .hours-period-details summary::-webkit-details-marker { display: none; }
+#hours-modal .hours-period-details summary .material-icons-round { font-size: 17px; }
+#hours-modal .hours-period-details[open] summary .material-icons-round { transform: rotate(180deg); }
+#hours-modal .hours-period-details #hours-period-note { margin: 0; padding: 0 16px 12px; font-size: 13px; }
+#hours-modal .hours-detail-tools {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+}
+#hours-modal .hours-detail-tools:has(.missing-hours-entry[hidden]) { display: none; }
+#hours-modal .hours-detail-tools .missing-hours-entry { margin: 0 0 0 auto; }
+#hours-modal .hours-back-calendar {
+  display: none; align-items: center; gap: 4px; min-height: 40px; border: 0;
+  border-radius: 6px; background: #f2f5fa; color: #344f70; padding: 5px 10px; font: inherit;
+  font-size: 12px; font-weight: 650; cursor: pointer;
+}
+#hours-modal .hours-back-calendar .material-icons-round { font-size: 16px; }
+#hours-modal .hours-detail-panel { scroll-margin-block-start: 12px; }
+#hours-modal :is(summary,button):focus-visible { outline: 2px solid #245a9c; outline-offset: -2px; }
+#hours-modal #daily-detail:focus { outline: none; }
+#hours-modal #daily-detail:focus-visible { outline: 2px solid #487cb8; outline-offset: 2px; }
+#hours-modal .hours-issue-notices:not(:empty) { margin: 10px 0 0; }
+#hours-modal .hours-issue-notices:empty { display: none; }
+#hours-read-error:not([hidden]) {
+  grid-area: summary; padding: 16px; border: 1px solid #e2c7bd;
+  background: #fff7f3; color: #763f2a; border-radius: 10px;
+}
+#hours-read-error > div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+#hours-read-error button {
+  min-height: 40px; padding: 4px 12px; background: #fff; color: #513d34;
+  border: 1px solid #d6b8a9; border-radius: 6px; font: inherit; cursor: pointer;
+}
+#hours-modal #hours-panel-loading.active {
+  grid-area: summary; position: static; padding: 12px 0; min-width: 0; background: transparent;
+}
+#hours-modal #hours-panel-loading.active ~ :is(.hours-summary-panel, .hours-calendar-panel, .hours-detail-panel, .hours-students-panel),
+#hours-modal #hours-read-error:not([hidden]) ~ :is(.hours-summary-panel, .hours-calendar-panel, .hours-detail-panel, .hours-students-panel) {
+  display: none !important;
+}
+@media (max-width: 767px) {
+  body.home-renewal.dashboard-active:not(.ph-force-desktop):has([data-ph-page="hours-modal"][aria-current="page"]) #dashboard-main {
+    padding-inline: max(6px, env(safe-area-inset-left)) max(6px, env(safe-area-inset-right)) !important;
+  }
+  body.home-renewal #ph-page-host > #hours-modal > .modal-sheet { padding-inline: 4px !important; }
+  #hours-modal .hours-calendar-panel { padding-inline: 5px; }
+}
+@container hours-sheet (max-width: 759px) {
+  #hours-modal .hours-dashboard { --hours-stacked: 1; }
+  #hours-modal .hours-back-calendar, #hours-modal .hours-detail-tools:has(.missing-hours-entry[hidden]) { display: flex; }
+  #hours-modal .hours-summary-panel { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  #hours-modal .hours-summary-panel #stats-section { display: contents !important; }
+  #hours-modal .hours-summary-panel .hours-month-summary,
+  #hours-modal .hours-summary-panel .stat-card { min-height: 60px; padding: 9px 12px; box-sizing: border-box; }
+  #hours-modal .hours-summary-panel .stat-card { border-radius: 0; border-bottom: 1px solid #edf1f5; }
+  #hours-modal .hours-month-total { font-size: 22px; }
+  #hours-modal .hours-head { gap: 8px; margin-bottom: 12px; }
+  #hours-modal .hours-head:has(.hours-admin-search.admin-visible) { grid-template-columns: 1fr auto; }
+  #hours-modal .hours-head:has(.hours-admin-search.admin-visible) .hours-toolbar { grid-row: 2; grid-column: 1/-1; justify-content: flex-start; }
+  #hours-modal .hours-head:has(.hours-admin-search.admin-visible) .hours-close { grid-row: 1; grid-column: 2; }
+  #hours-modal .hours-head .hours-admin-search.admin-visible { flex: 1 1 110px; max-width: 260px; }
+  #hours-modal .hours-title { font-size: 21px; }
+  #hours-modal .hours-detail-panel { scroll-margin-block-start: 62px; }
+}
+
+/* The grid follows the calendar panel's width in the hub, previews and standalone portal. */
+#hours-modal .hours-calendar-panel { container: hours-calendar / inline-size; min-width: 0; }
+#hours-modal #cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-content: start;
+  align-items: stretch;
+  flex: none;
+  gap: 5px;
+}
+#hours-modal #cal-grid .cal-head { font-size: 12px; color: #53667f; }
+#hours-modal #cal-grid .cal-head:first-child { color: #a73648; }
+#hours-modal #cal-grid .cal-head:nth-child(7) { color: #205ba7; }
+#hours-modal #cal-grid.calendar-grid button.cal-day[data-day] {
+  appearance: none;
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  min-width: 0;
+  min-height: 72px;
+  padding: 7px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: start;
+  gap: 5px;
+  overflow: visible;
+  border: 1px solid #e3e9f2;
+  border-radius: 9px;
+  background: #fafbfd;
+  color: #526278;
+  text-align: start;
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  transform: none;
+  box-shadow: none;
+}
+#hours-modal #cal-grid .cal-day.has-class {
+  border-color: #cbdaed !important;
+  background: #fff !important;
+  color: #173d68 !important;
+}
+#hours-modal #cal-grid .cal-day.unsigned-pending {
+  border-color: #e5b1b5 !important;
+  background: #fff6f6 !important;
+  color: #872e3c !important;
+}
+#hours-modal #cal-grid .cal-day.student-focused:not(.selected) {
+  border-color: #5da58d !important;
+  background: #effaf5 !important;
+}
+#hours-modal #cal-grid .cal-day.selected {
+  border-color: #245fa9 !important;
+  background: #174f91 !important;
+  color: #fff !important;
+}
+#hours-modal #cal-grid .cal-day.today .cal-day-num { text-decoration: underline; text-underline-offset: 3px; }
+#hours-modal #cal-grid .cal-day:focus-visible { outline: 3px solid #316fd3; outline-offset: 1px; z-index: 1; }
+@media (hover: hover) {
+  #hours-modal #cal-grid.calendar-grid button.cal-day[data-day]:hover { box-shadow: inset 0 0 0 1px #759ac6; }
+}
+#cal-grid .hours-cal-day-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 4px;
+}
+#hours-modal #cal-grid .cal-day-num { font-size: 15px; font-weight: 740; line-height: 1.25; }
+#hours-modal #cal-grid .cal-hours-txt { margin: 0; color: inherit !important; font-size: 13px; font-weight: 760; line-height: 1.3; }
+#cal-grid .hours-cal-types { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; width: 100%; }
+.hours-cal-unit-note { display: none; }
+#cal-grid .hours-cal-type {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1px 3px;
+  padding: 2px 4px;
+  border-radius: 3px;
+  background: #eff5fc;
+  color: #144f91;
+  font-size: 11px;
+  font-weight: 650;
+}
+#cal-grid .hours-cal-type[data-type="1:1"] { background: #f4eefb; color: #653c8f; }
+#cal-grid .hours-cal-type[data-type="2:1"] { background: #eef2f9; color: #47567a; }
+#cal-grid .hours-cal-type[data-type="보강/보충"] { background: #eaf5f0; color: #216047; }
+#cal-grid .hours-cal-value { font-weight: 780; }
+#cal-grid .hours-cal-label { white-space: nowrap; }
+#cal-grid .hours-cal-zero { font-size: 11px; font-weight: 600; }
+#hours-modal #cal-grid .cal-change-badge {
+  position: static;
+  align-self: start;
+  flex: none;
+  gap: 1px;
+  padding: 0 3px;
+  border-radius: 4px;
+  height: auto;
+  min-height: 16px;
+  box-shadow: none;
+}
+@container hours-calendar (max-width: 560px) {
+  #hours-modal #cal-grid { gap: 3px; }
+  #hours-modal #cal-grid.calendar-grid button.cal-day[data-day] { padding: 5px 3px; gap: 4px; border-radius: 6px; }
+  #hours-modal #cal-grid .cal-hours-txt { font-size: 11px; }
+  #cal-grid .hours-cal-type { padding: 2px; }
+}
+@container hours-calendar (max-width: 405px) {
+  #hours-modal #cal-grid { gap: 2px; }
+  #hours-modal #cal-grid.calendar-grid button.cal-day[data-day] { padding: 5px 1px; }
+  #cal-grid .hours-cal-day-heading, #cal-grid .hours-cal-type { align-items: center; flex-direction: column; gap: 0; }
+  #cal-grid .hours-cal-type { padding: 2px 0; text-align: center; }
+  #hours-modal #cal-grid .cal-change-badge { align-self: center; max-width: 100%; box-sizing: border-box; }
+  #hours-modal #cal-grid .cal-change-badge .material-icons-round { width: 11px; overflow: hidden; }
+  #cal-grid .hours-cal-suffix { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #cal-grid .hours-cal-types { gap: 2px; }
+  #cal-grid .hours-cal-zero { text-align: center; line-height: 1.15; }
+}
+
+@container hours-calendar (max-width: 320px) {
+  .hours-cal-unit-note { display: block; margin-bottom: 4px; color: #53667f; font-size: 11px; text-align: right; }
+  #cal-grid .hours-cal-unit { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #hours-modal #cal-grid .cal-hours-txt, #cal-grid .hours-cal-value {
+    font-family: Arial, sans-serif;
+    letter-spacing: -.2px;
+  }
+  #hours-modal #cal-grid .cal-change-badge { padding-inline: 1px; }
+}
+@container hours-calendar (max-width: 265px) {
+  #hours-modal #cal-grid .cal-hours-txt, #cal-grid .hours-cal-value { font-size: 10.5px; }
 }

@@ -69,3 +69,75 @@ for (const switchView of [()=>{c.viewTeacherName='나강사';},()=>{c.currentMon
   assert.equal(c.teacherHoursIssueRows[0].id,'new');
 }
 console.log('PASS exported weekdays in CSV and two XLSX reports, stale issue reads on teacher/month/account changes');
+
+// The visible day total and breakdown must use each recognized lesson exactly once.
+const grid = {innerHTML:'', contains:()=>false};
+const cal = harness(['renderCalendar','getCalculatedHours','getClassTypeLabel','getHoursStatGroup','formatRecognizedHours'], {
+  document:{getElementById:()=>grid, activeElement:null},
+  monthlyData:[
+    {day:1, className:'국어 1:1', hours:1.97},
+    {day:1, className:'국어 1:1', hours:1.5},
+    {day:1, className:'개별정규', hours:2},
+    {day:1, className:'2:1', hours:3},
+    {day:1, className:'1:1', status:'보충', hours:0, start:'15:00', end:'16:15'},
+    {day:1, className:'개별정규', status:'결석예고', hours:5},
+    {day:2, className:'1:1', status:'당일취소', hours:5},
+    {day:3, className:'1:1', status:'결석예고', hours:7}
+  ],
+  calculateDuration:(a,b)=>{assert.equal(a,'15:00');assert.equal(b,'16:15');return 1.25;},
+  hasUnsignedHoursAgreement:()=>false, hoursFocusedStudentName:'', selectedDay:1,
+  buildHoursChangeMarkerHtml:()=>''
+});
+cal.renderCalendar(2026,10);
+const cell = d => grid.innerHTML.match(new RegExp('<button[^>]*data-day="'+d+'"[\\s\\S]*?</button>'))[0];
+const plainHours = html => html.replaceAll('<span class="hours-cal-unit">H</span>','H');
+const first = plainHours(cell(1));
+assert.match(first,/aria-pressed="true"/);
+assert.match(first,/class="cal-hours-txt">.*9\.72H/);
+for (const [type,hours] of [['1:1','3.47'],['개별','2'],['2:1','3'],['보강/보충','1.25']]) {
+  const part=first.split('data-type="'+type+'"')[1].split('</strong>')[0];
+  assert.ok(part.includes('class="hours-cal-value">'+hours+'H'),type);
+}
+assert.match(plainHours(cell(2)),/0H[\s\S]*취소/);
+assert.match(plainHours(cell(3)),/0H[\s\S]*인정 없음/);
+assert.doesNotMatch(cell(4),/cal-hours-txt|hours-cal-type/);
+console.log('PASS calendar amounts for overlapping lessons, fractional hours, makeup, cancellations and empty dates');
+
+// Changing display order must keep every action attached to its original lesson.
+const timeline = harness([
+  'getHoursTimelineTimes', 'parseFlexibleTimeToMinutes', 'formatSupabaseReviewMinutesTime',
+  'buildDailyDetailHtml', 'renderHoursTimelineLesson', 'getCalculatedHours', 'formatRecognizedHours',
+  'getClassTypeLabel', 'getStudentLessonTypeInfo', 'getStudentLessonStatusKind', 'getClassRowKey',
+  'ensureLogDraft', 'toYmdKey', 'getWeekdayKor', 'escapeHtml_'
+], {
+  currentYear:2026, currentMonth:10, viewTeacherName:'강사', currentUser:{name:'강사'}, classLogDraft:{},
+  isHoursAgreementSigned:()=>false, hasUnsignedHoursAgreement:list=>list.length > 0,
+  renderPortalStudentName_:name=>name, getTeacherHoursIssueForItem_:()=>null,
+  buildTeacherHoursIssueStateHtml_:()=>'', SIGN_STAMP_URL:'fixture'
+});
+const lessons = [
+  {student:'종료만', end:'21:00', hours:2},
+  {student:'오후수업', start:'오후 3:15', end:'오후 5:15', hours:1.97, attendanceLogId:'amended-id'},
+  {student:'오전수업', time:'09:00~10:00', hours:1},
+  {student:'동시수업', start:'15:15:00', end:'16:15', hours:1},
+  {student:'취소수업', start:'19:00', status:'당일취소', hours:2}
+].map(item => ({dateKey:'2026-11-01', teacher:'강사', className:'1:1', ...item}));
+timeline.classLogDraft[timeline.getClassRowKey(lessons[1])] = {logStatus:'미제출', reason:'추가 "확인"'};
+const detail = timeline.buildDailyDetailHtml(1, lessons);
+assert.deepEqual([...detail.matchAll(/class="hours-slot-time">([^<]+)/g)].map(match=>match[1]),
+  ['09:00','15:15','19:00','시간 미등록']);
+assert.deepEqual([...detail.matchAll(/class="class-student">([^<]+)/g)].map(match=>match[1]),
+  ['오전수업','오후수업','동시수업','취소수업','종료만']);
+assert.match(detail,/09:00–10:00/);
+assert.match(detail,/21:00 종료/);
+assert.match(detail,/class="day-total">5\.97H/);
+const amended = detail.split('오후수업</span>')[1].split('</article>')[0];
+assert.match(amended,/1\.97<small>H/);
+assert.match(amended,/miss active" aria-pressed="true"/);
+assert.match(amended,/data-attendance-id="amended-id"/);
+assert.match(amended,/value="추가 &quot;확인&quot;"/);
+const cancelled = detail.split('취소수업</span>')[1].split('</article>')[0];
+assert.match(cancelled,/당일취소/);
+assert.match(cancelled,/disabled onclick='setClassLogStatus/);
+assert.doesNotMatch(timeline.buildDailyDetailHtml(1, []),/hours-time-slot|btn-log-submit/);
+console.log('PASS chronological lesson slots, concurrent students, legacy times, fractional credit and per-student actions');
