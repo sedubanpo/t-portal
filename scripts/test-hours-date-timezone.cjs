@@ -3,7 +3,7 @@ const source=fs.readFileSync(process.env.PORTAL_HTML||path.join(__dirname,'../in
 function extract(name){const start=source.indexOf('  function '+name+'('),end=source.indexOf('\n  function ',start+4);assert(start>=0,name);return source.slice(start,end<0?undefined:end);}
 if(process.env.DATE_TEST_CHILD){
  const c={currentYear:2026,studentMetaMap:new Map(),cleanStudentName:String,resolveCanonicalStudentId:String};
- for(const n of ['parseDateSafe','toDateKey','parseLessonType','getClassTypeLabel','getCalculatedHours','parseTeacherDataEntries','normalizeTeacherHoursDashboardEntry'])vm.runInNewContext(extract(n),c);
+ for(const n of ['parseDateSafe','toDateKey','parseLessonType','getClassTypeLabel','getStudentLessonStatusKind','getCalculatedHours','parseTeacherDataEntries','normalizeTeacherHoursDashboardEntry'])vm.runInNewContext(extract(n),c);
  // Synthetic lessons matching the reported daily totals and 39-row monthly total.
  const days=[[1,[3,3,3,2]],[2,[2.5]],[4,[3,3,3,3]],[5,[4]],[6,[2,2,2,2,2]],[8,[3,3,3,2]],[9,[2.5]],[11,[3,3,3,3]],[12,[4]],[13,[2,2,2,2]],[15,[3,3,3,2]],[16,[2.5]],[17,[2]],[18,[2,3]],[22,[2]],[25,[2]]];
  const entries=days.flatMap(([day,hours])=>hours.map((hours,i)=>({date:`2026-11-${String(day).padStart(2,'0')}`,student:`검증학생${i}`,teacher:'검증강사',category:'국어 개별',status:'출석',hours})));

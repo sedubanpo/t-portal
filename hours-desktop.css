@@ -79,14 +79,6 @@
     button:focus-visible { outline: 2px solid #2467ed; outline-offset: 2px; }
   }
 
-  body:not(.dashboard-mobile-preview) #stats-detail-modal .class-left { flex: 1; }
-  body:not(.dashboard-mobile-preview) #stats-detail-modal :is(.class-title, .class-sub) {
-    flex-wrap: wrap;
-    white-space: normal;
-    overflow: visible;
-    overflow-wrap: anywhere;
-  }
-
   @container hours-sheet (min-width: 760px) {
     body:not(.dashboard-mobile-preview) #hours-modal:not(.hours-mobile-preview) .hours-dashboard {
       --hours-stacked: 0;

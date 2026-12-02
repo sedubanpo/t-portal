@@ -24,7 +24,7 @@ const exportsCtx = harness([
   'buildTotalClassAnalysisModel','makeTcaBucket','addTcaMetric','roundTcaHours','getTcaTopSubject',
   'getTcaSubjectGroup','getTcaSubjectSourceKey','convertTcsSubjectToTca','getTcsTypeKey',
   'getTcsSubjectGroup','getTcsTopSubject','makeTcsMetricBucket','addTcsMetric','formatTcsObjectKeys',
-  'formatTcsWeekdayCounts','formatRecognizedHours','getCalculatedHours','getClassTypeLabel','getWeekdayKor','parseDateSafe','toYmdKey'
+  'formatTcsWeekdayCounts','formatRecognizedHours','getStudentLessonStatusKind','getCalculatedHours','getClassTypeLabel','getWeekdayKor','parseDateSafe','toYmdKey'
 ], {
   PortalPeriod, tcsYear:2026, tcsMonth:10, tcaYear:2026, tcaMonth:10,
   tcsTeacherSearchQuery:'', tcaSearchQuery:'', tcaSubjectOverrides:{},
@@ -72,7 +72,7 @@ console.log('PASS exported weekdays in CSV and two XLSX reports, stale issue rea
 
 // The visible day total and breakdown must use each recognized lesson exactly once.
 const grid = {innerHTML:'', contains:()=>false};
-const cal = harness(['renderCalendar','getCalculatedHours','getClassTypeLabel','getHoursStatGroup','formatRecognizedHours'], {
+const cal = harness(['renderCalendar','getStudentLessonStatusKind','getCalculatedHours','getClassTypeLabel','getHoursStatGroup','formatRecognizedHours'], {
   document:{getElementById:()=>grid, activeElement:null},
   monthlyData:[
     {day:1, className:'국어 1:1', hours:1.97},
@@ -106,13 +106,13 @@ console.log('PASS calendar amounts for overlapping lessons, fractional hours, ma
 // Changing display order must keep every action attached to its original lesson.
 const timeline = harness([
   'getHoursTimelineTimes', 'parseFlexibleTimeToMinutes', 'formatSupabaseReviewMinutesTime',
-  'buildDailyDetailHtml', 'renderHoursTimelineLesson', 'getCalculatedHours', 'formatRecognizedHours',
+  'buildDailyDetailHtml', 'renderHoursTimeSlot', 'renderHoursTimelineLesson', 'getCalculatedHours', 'formatRecognizedHours',
   'getClassTypeLabel', 'getStudentLessonTypeInfo', 'getStudentLessonStatusKind', 'getClassRowKey',
   'ensureLogDraft', 'toYmdKey', 'getWeekdayKor', 'escapeHtml_'
 ], {
   currentYear:2026, currentMonth:10, viewTeacherName:'강사', currentUser:{name:'강사'}, classLogDraft:{},
   isHoursAgreementSigned:()=>false, hasUnsignedHoursAgreement:list=>list.length > 0,
-  renderPortalStudentName_:name=>name, getTeacherHoursIssueForItem_:()=>null,
+  renderPortalStudentName_:name=>name, getTeacherHoursIssueForItem_:item=>item.report,
   buildTeacherHoursIssueStateHtml_:()=>'', SIGN_STAMP_URL:'fixture'
 });
 const lessons = [
@@ -140,4 +140,27 @@ const cancelled = detail.split('취소수업</span>')[1].split('</article>')[0];
 assert.match(cancelled,/당일취소/);
 assert.match(cancelled,/disabled onclick='setClassLogStatus/);
 assert.doesNotMatch(timeline.buildDailyDetailHtml(1, []),/hours-time-slot|btn-log-submit/);
-console.log('PASS chronological lesson slots, concurrent students, legacy times, fractional credit and per-student actions');
+const simultaneous = [
+  {student:'개별A', end:'17:00', hours:2, attendanceLogId:'id-a'},
+  {student:'과외', className:'1:1'},
+  {student:'개별B', end:'18:00', hours:3, attendanceLogId:'id-b', report:{workflowStatus:'received'}},
+  {student:'결석', status:'결석예고'},
+  {student:'취소', status:'당일취소'},
+  {student:'보강', status:'결석보강', report:{workflowStatus:'applied'}},
+  {student:'시간미정A', start:''}, {student:'시간미정B', start:''}
+].map(item=>({dateKey:'2026-11-01', teacher:'강사', start:'15:00', end:'18:00', hours:1, className:'개별정규', ...item}));
+const together = timeline.buildDailyDetailHtml(1, simultaneous);
+const groups = [...together.matchAll(/<section class="hours-regular-group"[\s\S]*?<\/section>/g)];
+assert.equal(groups.length,1);
+assert.match(groups[0][0],/개별정규 <span>2명/);
+assert.deepEqual([...groups[0][0].matchAll(/class="class-student">([^<]+)/g)].map(match=>match[1]),['개별A','개별B']);
+for (const [student,id,range,action] of [['개별A','id-a','15:00–17:00','시수 오류 신고'],['개별B','id-b','15:00–18:00','신고 확인']]) {
+  const row = groups[0][0].split(student + '</span>')[1].split('</article>')[0];
+  assert.ok(row.includes(range));
+  assert.ok(row.includes('data-attendance-id="' + id + '"'));
+  assert.ok(row.includes('>' + action + '</button>'));
+  assert.ok(row.includes('setClassLogStatus('));
+}
+assert.match(together,/다시 신고<\/button>/);
+assert.equal([...together.matchAll(/class="hours-timeline-lesson"/g)].length, simultaneous.length);
+console.log('PASS grouped regular lessons, chronological slots, separately actionable records and report states');

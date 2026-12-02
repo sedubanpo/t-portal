@@ -6,7 +6,7 @@ const config = fs.readFileSync(new URL('../portal-runtime-config.js', import.met
 const migration = fs.readFileSync(new URL('../supabase/migrations/202608260001_teacher_hours_issue_reports.sql', import.meta.url), 'utf8');
 
 assert.match(source, /const APP_VERSION = 'v[0-9]+'/);
-assert.match(source, /시수오류/);
+assert.match(source, /시수 오류 신고/);
 assert.match(source, /function submitHoursIssueReport\(/);
 assert.match(source, /function loadTeacherHoursIssueReports\(/);
 assert.match(source, /function loadTeacherHoursIssueInbox\(/);

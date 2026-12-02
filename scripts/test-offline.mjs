@@ -13,13 +13,15 @@ const tests = [
   'portal-favicon', 'student-calendar-instant-open', 'student-slms-tab',
   'student-stats-fast-loading', 'student-stats-snapshot-invalidation',
   'student-weekly-timetable', 'supabase-hours-review', 'supabase-teacher-hours-backend',
-  'teacher-hours-instant-agreement', 'teacher-hours-issue-reports', 'hours-user-workflows',
+  'teacher-hours-instant-agreement', 'teacher-hours-issue-reports', 'hours-user-workflows', 'intranet-replacement-hours',
   'teacher-hours-summary-invalidation', 'weekly-timetable-direct',
   'network-failures', 'login-admin-state', 'access-input-races', 'student-request-races', 'supabase-egress', 'student-gender-icons'
-];
+].map(name => `test-${name}.mjs`);
+tests.push('test-hours-makeup-links.cjs');
 let failed = 0;
-for (const name of tests) {
-  const result = spawnSync(process.execPath, [fileURLToPath(new URL(`test-${name}.mjs`, import.meta.url))], {
+for (const file of tests) {
+  const name = file.slice(5, -4);
+  const result = spawnSync(process.execPath, [fileURLToPath(new URL(file, import.meta.url))], {
     encoding: 'utf8', timeout: 30000, maxBuffer: 8 * 1024 * 1024
   });
   // fileURLToPath is necessary for Korean and space-containing workspace paths.

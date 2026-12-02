@@ -8,7 +8,7 @@ function loadPortalFunction(name, target) {
  assert(match,name);
  vm.runInNewContext(match[0],target);
 }
-for(const name of ['formatRecognizedHours','getCalculatedHours','calculateDuration','parseFlexibleTimeToMinutes','getClassTypeLabel']){
+for(const name of ['formatRecognizedHours','getStudentLessonStatusKind','getCalculatedHours','calculateDuration','parseFlexibleTimeToMinutes','getClassTypeLabel']){
  loadPortalFunction(name,ctx);
 }
 vm.runInNewContext(src,ctx);

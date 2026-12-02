@@ -42,6 +42,11 @@ exports.teacherPortalBootstrap = onRequest({region:'asia-northeast3', timeoutSec
       const rows=projectNotices(snap.data()||{});
       return res.json({success:true,source:'S-LMS',rows});
     }
+    if (payload.mode === 'hoursMakeupLinks') {
+      const {readHoursMakeup, storage} = require('./hours-makeup');
+      const readers = storage(db, match[1], makePortalRest(process.env.INTRANET_PORTAL_SERVICE_KEY));
+      return res.json(await readHoursMakeup(payload, readers));
+    }
     if(payload.mode==='homeLatestHours'){
       const teacher=String(payload.teacherName||'').trim();
       if(!teacher)return res.status(400).json({success:false,message:'강사를 선택해 주세요.'});
