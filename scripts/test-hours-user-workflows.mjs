@@ -5,7 +5,7 @@ import PortalPeriod from '../portal-period.js';
 
 const source = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 function harness(names, globals) {
-  const ctx = vm.createContext(globals);
+  const ctx = vm.createContext({window:{}, ...globals});
   for (const name of names) {
     const start = source.indexOf('  function ' + name + '(');
     assert.notEqual(start, -1, name);
@@ -72,7 +72,7 @@ console.log('PASS exported weekdays in CSV and two XLSX reports, stale issue rea
 
 // The visible day total and breakdown must use each recognized lesson exactly once.
 const grid = {innerHTML:'', contains:()=>false};
-const cal = harness(['renderCalendar','getStudentLessonStatusKind','getCalculatedHours','getClassTypeLabel','getHoursStatGroup','formatRecognizedHours'], {
+const cal = harness(['toYmdKey','renderCalendar','getStudentLessonStatusKind','getCalculatedHours','getClassTypeLabel','getHoursStatGroup','formatRecognizedHours'], {
   document:{getElementById:()=>grid, activeElement:null},
   monthlyData:[
     {day:1, className:'국어 1:1', hours:1.97},

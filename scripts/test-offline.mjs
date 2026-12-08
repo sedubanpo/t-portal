@@ -17,7 +17,7 @@ const tests = [
   'teacher-hours-summary-invalidation', 'weekly-timetable-direct',
   'network-failures', 'login-admin-state', 'access-input-races', 'student-request-races', 'supabase-egress', 'student-gender-icons'
 ].map(name => `test-${name}.mjs`);
-tests.push('test-hours-makeup-links.cjs');
+tests.push('test-hours-makeup-links.cjs', 'test-hours-upload-days.cjs');
 let failed = 0;
 for (const file of tests) {
   const name = file.slice(5, -4);

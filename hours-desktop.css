@@ -351,3 +351,23 @@ body.home-renewal #ph-page-host > #hours-modal.hours-mobile-preview > .modal-she
 @container hours-calendar (max-width: 265px) {
   #hours-modal #cal-grid .cal-hours-txt, #cal-grid .hours-cal-value { font-size: 10.5px; }
 }
+
+#hours-modal .hours-upload-note {
+  margin: 0 0 8px; font-size: 12px; line-height: 1.5; color: #526680;
+}
+#hours-modal .hours-upload-note:empty { display: none; }
+#hours-modal #cal-grid .cal-day.upload-missing:not(.selected) {
+  border-style: dashed; border-color: #c1a373; background-color: #fffbf3;
+}
+#hours-modal .hours-upload-tag {
+  display: block; width: fit-content; max-width: 100%; padding: 1px 3px;
+  border-radius: 3px; background: #fff1d7; color: #714a14;
+  font-size: 10px; font-weight: 700; line-height: 1.35; word-break: keep-all;
+}
+#hours-modal .hours-day-upload-note {
+  margin: 10px 0; padding: 10px 12px; background: #fff7e7; border-radius: 7px;
+  color: #694713; font-size: 13px; line-height: 1.55;
+}
+@container hours-calendar (max-width: 360px) {
+  #hours-modal .hours-upload-tag { padding-inline: 0; font-size: 10px; letter-spacing: -.5px; }
+}

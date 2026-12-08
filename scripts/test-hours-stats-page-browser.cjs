@@ -31,7 +31,7 @@ async function test(engine, mobile) {
       hasTouch:mobile, timezoneId:'Asia/Seoul', locale:'ko-KR', serviceWorkers:'block'
     });
     const errors = [];
-    let partial = false, lookups = 0;
+    let partial = false, lookups = 0, uploadUnavailable = false;
     page.on('pageerror', error => errors.push(error.message));
     await page.addInitScript(() => {
       window.portalReminderTestAdapter = {user:() => null};
@@ -48,6 +48,11 @@ async function test(engine, mobile) {
       }
       if (url.pathname.endsWith('teacherPortalBootstrap') && route.request().method() === 'POST') {
         const req = route.request().postDataJSON();
+        if (req.mode === 'hoursUploadDays') {
+          if (uploadUnavailable) return route.fulfill({status:503,headers,json:{success:false}});
+          const uploadedDates = req.monthKey === '2026-12' ? [1,2,3,4,5,6].map(d=>'2026-12-0'+d) : records.map(r=>r.dateKey);
+          return route.fulfill({headers,json:{success:true,monthKey:req.monthKey,uploadedDates}});
+        }
         if (req.mode === 'hoursMakeupLinks') {
           assert.equal(req.teacherName, teacher);
           assert.equal(req.monthKey, month);
@@ -58,7 +63,7 @@ async function test(engine, mobile) {
       const ext = path.extname(url.pathname);
       return route.fulfill({headers,contentType:types[ext] || 'text/plain',body:ext === '.js' || ext === '.mjs' ? '' : '{}'});
     });
-    await page.clock.setFixedTime(new Date('2026-12-02T00:01:00Z'));
+    await page.clock.setFixedTime(new Date('2026-12-08T00:01:00Z'));
     await page.goto('https://portal.test/',{waitUntil:'load'});
     await page.evaluate(({teacher,records,month}) => {
       const uid = 'qa';
@@ -86,6 +91,25 @@ async function test(engine, mobile) {
     const nav = page.locator(mobile ? '.ph-bottom' : '#dashboard-sidebar');
     await activate(nav.getByRole('button',{name:/시수 조회/}).first());
     const modal = page.locator('#hours-modal');
+    const dateCell = d => modal.locator('#cal-grid [data-day="'+d+'"]');
+    await dateCell(8).locator('.hours-upload-tag').waitFor();
+    assert.equal(await dateCell(6).locator('.hours-upload-tag').count(),0);
+    assert.equal(await dateCell(9).locator('.hours-upload-tag').count(),0);
+    await activate(dateCell(8));
+    assert.match(await modal.locator('#daily-detail').innerText(), /집계 대기/);
+    assert.match(await modal.locator('#daily-detail').innerText(), /출결 파일이 아직 업로드/);
+    const markerFits = await dateCell(8).evaluate(el=>{
+      const marker=el.querySelector('.hours-upload-tag').getBoundingClientRect(), box=el.getBoundingClientRect();
+      return marker.left>=box.left && marker.right<=box.right+1 && marker.bottom<=box.bottom+1;
+    });
+    assert.ok(markerFits);
+    uploadUnavailable = true;
+    await activate(modal.getByRole('button',{name:'시수 새로고침'}));
+    await page.waitForFunction(()=>document.querySelector('#hours-upload-note')?.textContent.includes('확인하지 못했습니다'));
+    assert.equal(await modal.locator('.hours-upload-tag').count(),0);
+    uploadUnavailable = false;
+    await activate(modal.getByRole('button',{name:'시수 새로고침'}));
+    await dateCell(8).locator('.hours-upload-tag').waitFor();
     await activate(modal.getByRole('button',{name:'이전 달',exact:true}));
     const day = day => modal.locator('#cal-grid [data-day="'+day+'"]');
     await page.waitForFunction(() => document.querySelector('#cal-grid [data-day="1"]')?.textContent.includes('4.5H'));

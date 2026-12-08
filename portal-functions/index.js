@@ -42,6 +42,10 @@ exports.teacherPortalBootstrap = onRequest({region:'asia-northeast3', timeoutSec
       const rows=projectNotices(snap.data()||{});
       return res.json({success:true,source:'S-LMS',rows});
     }
+    if (payload.mode === 'hoursUploadDays') {
+      const {readHoursUploadDays} = require('./hours-upload-days');
+      return res.json(await readHoursUploadDays(payload.monthKey, makePortalRest(process.env.INTRANET_PORTAL_SERVICE_KEY)));
+    }
     if (payload.mode === 'hoursMakeupLinks') {
       const {readHoursMakeup, storage} = require('./hours-makeup');
       const readers = storage(db, match[1], makePortalRest(process.env.INTRANET_PORTAL_SERVICE_KEY));
