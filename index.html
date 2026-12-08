@@ -5954,7 +5954,7 @@
 <script src="./student-gender-icons.js?v=530"></script>
 <script src="./enrollment-grades.js?v=532"></script>
 <script src="./portal-runtime-config.js?v=527"></script>
-<script src="./portal-release-notes.js?v=579"></script>
+<script src="./portal-release-notes.js?v=580"></script>
 <script src="./portal-direct-bootstrap.js?v=566"></script>
 <script src="./access-upload-direct.js?v=519"></script>
 <script src="./access-dashboard-direct.js?v=intranet-combined-20260911"></script>
@@ -6602,7 +6602,7 @@
   window.appState.teacherHoursDashboardPending = window.appState.teacherHoursDashboardPending || {};
   window.appState.studentStatsWarmupStarted = window.appState.studentStatsWarmupStarted || false;
   window.appState.studentManagementWarmupStarted = window.appState.studentManagementWarmupStarted || false;
-  const APP_VERSION = 'v579';
+  const APP_VERSION = 'v580';
   const SYNCHRO_PORTAL_API_URL = 'https://synchro-s.vercel.app/api/portal/student-timetables';
   const TEACHER_PORTAL_FIREBASE_CONFIG = {
     apiKey: 'AIzaSyCFM21ZxgwIYwmjRPaAOp5bL9Kprqiyppg',
@@ -8548,7 +8548,7 @@
       </div>
     </header>`;
     if (missingUpload) {
-      h += '<p class="hours-day-upload-note">이 날짜의 학원 출결 파일이 아직 업로드되지 않았습니다. 업로드 후 시수를 다시 확인해 주세요.</p>';
+      h += '<p class="hours-day-upload-note">이 날짜에는 학원 출결을 업로드한 이력이 없습니다. 업로드 후 시수를 다시 확인해 주세요.</p>';
       if (!list.length) return h;
     }
     if (!list.length) return h + '<div class="hours-empty-state">이 날짜에 등록된 수업이 없습니다.</div>';
@@ -14502,7 +14502,7 @@ window.SeduHubAdapter={
     const note = document.getElementById('hours-upload-note');
     if (note) note.textContent = uploadStatus === 'error' ? '출결 업로드 여부를 확인하지 못했습니다. 새로고침으로 다시 확인해 주세요.'
       : uploadStatus === 'loading' ? '출결 업로드 이력을 확인하고 있습니다.'
-      : uploadStatus === 'ready' && monthKey <= asOf.slice(0,7) ? '미업로드는 학원 출결 파일이 아직 등록되지 않은 날짜입니다.' : '';
+      : uploadStatus === 'ready' && monthKey <= asOf.slice(0,7) ? '미업로드는 출결 파일과 인트라넷 모두에서 반영 이력이 없는 날짜입니다.' : '';
     const days = new Map();
     monthlyData.forEach(row => {
       if (!days.has(row.day)) days.set(row.day, []);

@@ -97,7 +97,7 @@ async function test(engine, mobile) {
     assert.equal(await dateCell(9).locator('.hours-upload-tag').count(),0);
     await activate(dateCell(8));
     assert.match(await modal.locator('#daily-detail').innerText(), /집계 대기/);
-    assert.match(await modal.locator('#daily-detail').innerText(), /출결 파일이 아직 업로드/);
+    assert.match(await modal.locator('#daily-detail').innerText(), /출결을 업로드한 이력이 없습니다/);
     const markerFits = await dateCell(8).evaluate(el=>{
       const marker=el.querySelector('.hours-upload-tag').getBoundingClientRect(), box=el.getBoundingClientRect();
       return marker.left>=box.left && marker.right<=box.right+1 && marker.bottom<=box.bottom+1;

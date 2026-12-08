@@ -14,7 +14,7 @@ async function readHoursUploadDays(month, rest) {
   filters.push('metadata->>minDate.like.' + month + '-*', 'metadata->>maxDate.like.' + month + '-*');
   const query = new URLSearchParams({
     select: 'dates:metadata->sourceDates,first:metadata->>minDate,last:metadata->>maxDate',
-    source: 'in.(access-daily,access-monthly-hours,access-monthly,access-export)',
+    source: 'in.(access-daily,access-monthly-hours,access-monthly,access-export,intranet)',
     status: 'eq.completed', or: '(' + filters.join(',') + ')', order: 'id.asc', limit: '250'
   });
   for (let offset = 0; ; offset += 250) {

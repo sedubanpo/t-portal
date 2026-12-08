@@ -6,6 +6,7 @@ const {readHoursUploadDays} = require('../portal-functions/hours-upload-days');
     const query = new URL(path, 'https://portal.test/').searchParams;
     assert.equal(query.get('status'), 'eq.completed');
     assert.match(query.get('source'), /access-monthly-hours/);
+    assert.match(query.get('source'), /intranet/);
     assert.match(query.get('or'), /2026-12-31/);
     assert.equal(query.get('offset'), String(250 * pages++));
     return pages === 1 ? Array(250).fill({dates:['2026-12-01','2026-12-03','2027-01-01']})
