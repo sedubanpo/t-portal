@@ -18,7 +18,6 @@
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=576">
   <link rel="shortcut icon" type="image/svg+xml" href="./favicon.svg?v=576">
-  <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
   
   <style>
@@ -10413,8 +10412,10 @@ window.SeduHubAdapter={
     runLoginBootstrapRequest_({
       phoneInput: currentUser.phone || '',
       teacherName: currentUser.name || '',
-      includeCommon: opts.includeCommon !== false,
-      includeNotices: opts.includeNotices !== false,
+      // Academy contacts load on demand in academy-info.js. The home page
+      // reads S-LMS notices itself. Neither legacy read should block students.
+      includeCommon: opts.includeCommon === true,
+      includeNotices: opts.includeNotices !== false && typeof window.loadPortalLmsNotices !== 'function',
       includeStudentList: wantsStudentList,
       includeStudentAliases: true,
       useStudentAliasFixture: isStudentAliasFixtureMode(),
