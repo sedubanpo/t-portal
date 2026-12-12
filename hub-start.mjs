@@ -29,4 +29,4 @@ async function start() {
 }
 
 if (document.readyState === 'complete') start();
-else window.addEventListener('load', start, {once:true});
+else document.addEventListener('DOMContentLoaded', start, {once:true});
