@@ -279,3 +279,11 @@ body.home-renewal.dashboard-mobile-preview #timetable-modal .modal-body{display:
 .home-renewal .desktop-event-item { border: 0; padding: 7px 4px; margin: 0; border-radius: 0; overflow-wrap: anywhere; }
 .home-renewal .desktop-event-item + .desktop-event-item { border-top: 1px solid #e5ebf3; }
 .home-renewal #event-list-pages { margin-top: 6px; font-variant-numeric: tabular-nums; }
+
+/* Keep the floating checklist off the hours workspace, including deep links. */
+body.home-renewal:has([data-ph-page="hours-modal"][aria-current="page"]) #portal-lesson-check { display: none; }
+@media (max-width: 767px) {
+  body.home-renewal #hours-modal :is(.btn-log-submit, .log-btn, .log-reason) {
+    scroll-margin-block-end: calc(92px + env(safe-area-inset-bottom, 0px));
+  }
+}

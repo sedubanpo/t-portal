@@ -37,3 +37,19 @@ assert.equal(compact.compact, true);
 assert.equal(Object.hasOwn(compact.dayMap['2026-07-03'].teachers[0], 'taughtLessons'), false);
 assert.equal(Object.hasOwn(compact.dayMap['2026-07-03'].teachers[0], 'logEntries'), false);
 console.log(JSON.stringify({ ok: true, taughtCount: teacher.taughtCount, status: teacher.status, compact: compact.compact }, null, 2));
+
+// A notice with credited replacement time is a taught class, even if it is the only class.
+const replacement = {...attendance[0], status:'결석예고 · 실제 대체수업'};
+const check = (rows, entries=[], proof=[]) => engine.build(rows, entries, proof, 2026, 7, {compact:true}).dayMap['2026-07-03'];
+const only = check([replacement]);
+assert.equal(only.taughtTeacherCount, 1);
+assert.equal(only.teachers[0].hoursAgreementSigned, false);
+assert.equal(check([replacement], [], signatures).agreementTeacherCount, 1);
+for (const status of ['당일 취소','당취','결석예고']) {
+  assert.equal(check([{...replacement,status}]).taughtTeacherCount,0);
+}
+assert.equal(check(attendance, logs).agreementTeacherCount, 0);
+assert.equal(check([replacement], [logs[0]]).agreementTeacherCount, 1);
+assert.equal(check([replacement], [logs[0]], [{...signatures[0], signed:false}]).agreementTeacherCount, 0);
+assert.equal(check([replacement], [{...logs[0], student_name:'다른학생'}]).agreementTeacherCount, 0);
+assert.equal(check([replacement], [logs[1]], signatures).agreementTeacherCount, 1);

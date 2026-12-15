@@ -43,9 +43,10 @@
     if (!category && !teacher && !student && !start && !end) return false;
     return !(!category && !teacher && !start && !end && /^\d+(\.\d+)?$/.test(status));
   }
-  function isCountable(lesson) {
-    const status = text(lesson && lesson.status);
-    return status !== '당일취소' && status.indexOf('예고') === -1 && Number(lesson && lesson.hours || 0) > 0;
+  function recognizedHours(lesson) {
+    const status = text(lesson.status);
+    if (/당일\s*취소|당취/.test(status) || (status.includes('예고') && status !== '결석예고 · 실제 대체수업')) return 0;
+    return Math.max(0, Number(lesson.hours) || 0);
   }
   function batchDates(batch) {
     const metadata = batch && batch.metadata || {}, dates = {};
@@ -135,7 +136,7 @@
     return result;
   }
   function effective(taught, log) {
-    const lessons = (taught.lessons || []).filter(isCountable), entries = log.entries || [];
+    const lessons = (taught.lessons || []).filter(lesson => lesson.hours > 0), entries = log.entries || [];
     if (!lessons.length) return { submitted: Number(log.submitted || 0), missing: Number(log.missing || 0) };
     const exact = {}, legacyByStudent = {};
     entries.forEach(function(entry) {
@@ -153,7 +154,7 @@
     });
     return matched === 0 && entries.length
       ? { submitted: Math.min(Number(log.submitted || 0), lessons.length), missing: Number(log.missing || 0) }
-      : { submitted, missing };
+      : { submitted, missing, matched };
   }
   function statusLabel(hasClass, log, stats) {
     if (hasClass) {
@@ -193,11 +194,12 @@
       const date = text(row.class_date), teacher = teacherName(row.teacher_name), student = text(row.student_name);
       if (!date || !teacher) return;
       const groupKey = `${date}|${teacher}`, status = text(row.status);
-      let hours = Number(row.hours || 0);
+      const lesson = { student, status, className: text(row.category), start: text(row.start_time_text), end: text(row.end_time_text), time: timeRange(row.start_time_text, row.end_time_text), hours: row.hours };
+      const hours = (options?.calculateHours || recognizedHours)(lesson);
       const taught = taughtMap[groupKey] || (taughtMap[groupKey] = { count: 0, hours: 0, students: {}, lessons: [] });
-      if (status !== '당일취소' && status.indexOf('예고') === -1 && hours > 0) { taught.count += 1; taught.hours += hours; }
+      if (hours > 0) { taught.count += 1; taught.hours += hours; }
       if (student) taught.students[student] = true;
-      taught.lessons.push({ student, status, className: text(row.category), start: text(row.start_time_text), end: text(row.end_time_text), time: timeRange(row.start_time_text, row.end_time_text), hours: Math.round(Math.max(0, hours) * 10) / 10 });
+      taught.lessons.push({ ...lesson, hours });
     });
     (classLogRows || []).forEach(function(row) { addLog(logMap, row); });
     (signatureRows || []).forEach(function(row) {
@@ -215,7 +217,11 @@
         const log = logMap[key] || emptyLog(), portalLog = subset(log), stats = effective(taught, log), portalStats = effective(taught, portalLog);
         const hasClass = taught.count > 0, status = statusLabel(hasClass, log, stats), portalStatus = statusLabel(hasClass, portalLog, portalStats), signature = signatureMap[key];
         if (!hasClass && log.total === 0) return;
-        const agreementSigned = !!(signature && signature.signed) || Number(log.sourceCounts.portal || 0) > 0;
+        // An explicit signature wins, including false. Only a complete, matched
+        // legacy settlement can stand in for a missing signature record.
+        const legacy = !signature && hasClass && portalStats.matched === taught.count
+          && portalStats.submitted === taught.count && portalLog.total >= taught.count;
+        const agreementSigned = signature ? signature.signed : legacy;
         if (agreementSigned) { agreementRecordTeachers.push(teacher); if (hasClass) agreementTeachers.push(teacher); }
         if (hasClass && status === '제출 완료') submittedTeachers.push(teacher);
         if (hasClass && status === '미제출') missingTeachers.push(teacher);

@@ -5,7 +5,7 @@ const source=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const extract=name=>{const a=source.indexOf('  function '+name+'(');assert(a>=0,name);return source.slice(a,source.indexOf('\n  function ',a+1));};
 import PortalPeriod from '../portal-period.js';
 const elements=new Map();
-const el=id=>{if(!elements.has(id))elements.set(id,{innerHTML:'',style:{setProperty(k,v){this[k]=v;}}});return elements.get(id);};
+const el=id=>{if(!elements.has(id))elements.set(id,{innerHTML:'',textContent:'',dataset:{},style:{setProperty(k,v){this[k]=v;}}});return elements.get(id);};
 const ctx={PortalCheckoutUI:{button:()=>''},PortalPeriod,Date,Map,Set,console,document:{getElementById:el,querySelectorAll:()=>[]},
   classLogAuditYear:2026,classLogAuditMonth:8,classLogAuditSelectedKey:'2026-09-11',classLogAuditTeacherQuery:'',
   classLogAuditData:{dayMap:{}},

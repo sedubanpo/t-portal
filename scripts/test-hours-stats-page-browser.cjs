@@ -30,6 +30,7 @@ async function test(engine, mobile) {
       viewport: mobile ? {width:320,height:720} : {width:1440,height:900},
       hasTouch:mobile, timezoneId:'Asia/Seoul', locale:'ko-KR', serviceWorkers:'block'
     });
+    page.setDefaultTimeout(9000);
     const errors = [];
     let partial = false, lookups = 0, uploadUnavailable = false;
     page.on('pageerror', error => errors.push(error.message));
@@ -158,13 +159,87 @@ async function test(engine, mobile) {
     await activate(stats.getByRole('button',{name:'11월 7일 시간표 보기'}));
     assert.equal(await day(7).getAttribute('aria-pressed'),'true');
     assert.match(await page.locator('#daily-detail').innerText(), /비고학생/);
+    // Run the actual submit path against an isolated transport, then read from
+    // the simulated server again after clearing the local signature cache.
+    await activate(day(9));
+    await page.evaluate(() => {
+      const read = portalApiBackends.supabase;
+      window.testSaves = [];
+      portalApiBackends.gas = portalApiBackends.supabase = async (action,payload,opts) => {
+        if (action === 'saveClassLogRows') {
+          const row = payload.rows[0];
+          window.testSaves.push(row);
+          return {success:true,supabaseSynced:true,hoursAgreement:{signed:true,
+            date: window.testSaves.length===1 ? '2026-11-08' : row.date, teacher:row.teacher}};
+        }
+        const result = await read(action,payload,opts);
+        if (action === 'getTeacherHoursDashboardData' && window.testSaves.length===2 && payload.month===11) {
+          result.state.auxiliary.signedDateMap={'2026-11-09':true};
+        }
+        return result;
+      };
+    });
+    const submit = page.locator('#daily-class-log-submit-9');
+    await submit.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    await activate(submit);
+    await page.waitForFunction(()=>window.testSaves.length===1 && !document.getElementById('daily-class-log-submit-9').disabled);
+    await page.locator('#daily-detail .hours-day-pill.missing').waitFor({timeout:4000});
+    await submit.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    await activate(submit);
+    await page.locator('#daily-detail .hours-day-pill.signed').waitFor({timeout:4000});
+    assert.deepEqual(await page.evaluate(()=>window.testSaves.map(r=>r.date)),['2026-11-09','2026-11-09']);
+    await page.evaluate(()=>{localStorage.clear(); signedDateMap={};});
+    await activate(modal.getByRole('button',{name:'시수 새로고침'}));
+    await page.waitForFunction(()=>signedDateMap['2026-11-09']===true,null,{timeout:6000});
+    await page.locator('#daily-detail .hours-day-pill.signed').waitFor({timeout:4000});
+
+    await page.evaluate(() => {
+      closeHoursModal();
+      currentUser.isAdmin=true;
+      isAdminMode=true;
+      currentYear=2026;
+      currentMonth=11;
+      window.issueOffline=false;
+      window.testCopies=[];
+      Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>window.testCopies.push(text)}});
+      portalApiBackends.gas = portalApiBackends.supabase = async (action,req) => {
+        if (action==='getTeacherHoursIssueReports') {
+          if(window.issueOffline) throw Error('offline');
+          return {success:true,isAdmin:true,rows:req.month===11?[{lesson_date:'2026-11-10',teacher_name:'김예시',workflow_status:'held'}]:[]};
+        }
+        if (action!=='getClassCheckoutDashboardData') throw Error(action);
+        const raw = req.month===11 ? [1,9,10].map(d=>({class_date:'2026-11-'+String(d).padStart(2,'0'),teacher_name:'김예시',
+          student_name:'예시학생',category:'개별',status:'결석예고 · 실제 대체수업',hours:2})) : [];
+        return window.PortalClassLogOverviewEngine.build(raw,[],[{class_date:'2026-11-09',teacher_name:'김예시',signed:true}],2026,req.month,{compact:true,calculateHours:getCalculatedHours});
+      };
+      openClassLogAuditModal();
+    });
+    const consent = page.locator('#cla-tab-consent');
+    await activate(consent);
+    const panel = page.locator('#cla-panel-consent');
+    await panel.getByText(/연락 대상 1명/).waitFor({timeout:6000});
+    assert.match(await panel.innerText(),/확인 후 연락 · 1건/);
+    assert.equal(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
+    await page.locator("#toast-container .toast-msg").first().waitFor({state:"hidden"});
+    await page.waitForFunction(()=>!document.querySelector("#toast-container .toast-msg"));
+    await panel.screenshot({path:'/tmp/tp581-'+(mobile?'mobile':'pc')+'.png'});
+    await activate(panel.getByRole('button',{name:'연락 대상 명단 복사'}));
+    const copied=await page.evaluate(()=>window.testCopies[0]);
+    assert.match(copied,/11\/01/);
+    assert.doesNotMatch(copied,/11\/(09|10)/);
+    await page.evaluate(()=>{window.issueOffline=true;});
+    await activate(consent);
+    await panel.getByRole('alert').waitFor({timeout:4000});
+    assert.equal(await panel.locator('button').count(),0);
     assert.deepEqual(errors,[]);
-    console.log('PASS',mobile ? 'WebKit mobile 320px' : 'Chrome desktop 1440px','— six cards, registered/note/ambiguous/unconfirmed records, retry and timeline navigation');
+    console.log('PASS',mobile ? 'WebKit mobile 320px' : 'Chrome desktop 1440px','— six cards, registered/note/ambiguous/unconfirmed records, retry, signature proof, refresh, contact list and open issues');
   } finally {
     await browser.close();
   }
 }
-Promise.all([test(chromium,false),test(webkit,true)]).catch(error => {
-  console.error(error);
-  process.exitCode = 1;
+Promise.allSettled([test(chromium,false),test(webkit,true)]).then(results=>{
+  for (const result of results) if(result.status==='rejected'){
+    console.error(result.reason.stack?.slice(0,1000),result.reason.stack?.split('\n').slice(-3));
+    process.exitCode=1;
+  }
 });

@@ -78,6 +78,11 @@
    else{const hours=results[1].status==='fulfilled'&&results[1].value?.success===true?results[1].value.state?.auxiliary?.signedDateMap:null;hoursError=!hours;data=summarize(results[0].value.rows,hours,target);const dates=Object.keys(data).sort();if(!data[selected])selected=dates.find(date=>data[date].hours==='pending'||data[date].journal==='pending')||dates.at(-1)||'';}
    render();
  }
+ window.confirmPortalLessonCheckHours=function(date,teacher){
+   const u=user();
+   if(!eligible(u)||u.uid!==bound||normalizeTeacherName(u.name)!==normalizeTeacherName(teacher))return;
+   if(data?.[date]){data[date].hours='done';render();}
+ };
  window.maybeShowPortalLessonCheck=function(){
    install();const u=user();if(!eligible(u)){root.hidden=true;return;}
    if(bound!==u.uid){epoch++;bound=u.uid;month=today().slice(0,7);selected='';data=null;busy=false;open=false;snooze=false;}

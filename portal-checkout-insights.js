@@ -50,6 +50,46 @@ function renderRanking(m){if(!m.rows.length)return '<div class="ci-empty">선택
  return `<p class="ci-formula">제출 / 대상 수업 기준 · 미제출은 대상에서 제출을 뺀 수치입니다.</p><div class="ci-rank-columns"><span>순위 · 강사</span><span>제출률</span><span>제출 / 대상</span><span>미제출</span></div><ol class="ci-rank-list">${m.rows.map(t=>`<li class="ci-rank-item"><div class="ci-rank-person"><span class="ci-position ${t.rank<=3?'ci-top':''}" aria-label="${t.tied?'공동 ':''}${t.rank}위">${t.rank<=3?icon('workspace_premium'):t.rank}<small>${t.tied?'공동 ':''}${t.rank}위</small></span><span><strong>${esc(t.teacher)}</strong><small>${esc(t.subject)}</small></span>${button('teacher',t.teacher,t.teacher+' 제출률')}</div><div class="ci-rate"><strong>${percent(t.rate)}</strong><div class="ci-track"><span style="width:${Math.min(100,t.rate)}%"></span></div></div><div class="ci-rank-count"><b>${t.submitted}</b><span> / ${t.target}</span></div><div class="ci-missing ${t.missing?'':'ci-complete'}">${t.missing}건</div></li>`).join('')}</ol>`;}
 let state=null,readContext=null;
 function update(data,teachers,period){state=data?{model:aggregate(data,teachers),period}:null;return state?.model;}
+function consentGroups(data, reports, today) {
+  const pending = new Set(reports.filter(r => ['received','held'].includes(r.status)).map(r => r.date+'|'+r.teacher));
+  const ready = new Map(), review = new Map();
+  for (const date of Object.keys(data.dayMap).sort()) {
+    if (date >= today) continue;
+    for (const row of data.dayMap[date].teachers) {
+      if (!row.hasClass || !(row.taughtCount > 0) || row.hoursAgreementSigned === true) continue;
+      const teacher = row.teacher;
+      const reason = pending.has(date+'|'+teacher) ? '시수 오류 처리 중'
+        : row.hoursAgreementSigned !== false || row.logCount > 0 ? '서명·일지 대조 필요' : '';
+      const group = reason ? review : ready;
+      if (!group.has(teacher)) group.set(teacher, []);
+      group.get(teacher).push({date, reason});
+    }
+  }
+  const sorted = group => [...group].sort(([a],[b]) => a.localeCompare(b,'ko'));
+  return {ready:sorted(ready), review:sorted(review)};
+}
+
+function renderConsent(data, reports, now) {
+  const kst = new Date(now.getTime()+9*3600000).toISOString();
+  const {ready,review} = consentGroups(data,reports,kst.slice(0,10));
+  const total = list => list.reduce((n,[,days])=>n+days.length,0);
+  const rows = list => list.map(([teacher,days]) => {
+    const dates = days.map(({date,reason}) => esc(date.slice(5).replace('-','/'))+(reason?' ('+esc(reason)+')':''));
+    return `<li><strong>${esc(teacher)}</strong> <span>${days.length}일</span> <div>${dates.join(' · ')}</div></li>`;
+  }).join('');
+  return `<div class="ci-consent">
+    <div class="ci-heading"><h3>연락 대상 ${ready.length}명 · 미동의 ${total(ready)}건
+      ${ready.length ? '<button type="button" class="ci-consent-copy" data-ci-copy="dom" data-ci-key="ci-consent-ready" aria-label="연락 대상 명단 복사">명단 복사</button>' : ''}</h3>
+      <p>어제까지 인정 시수가 있는 수업일만 집계합니다. 처리 중인 오류 신고나 미확인 일지가 있는 날은 명단에서 제외합니다.</p>
+    </div>
+    <div id="ci-consent-ready" data-read-at="${now.getTime()}">
+      <p>시수 미동의 · ${kst.slice(0,10)} ${kst.slice(11,16)} 한국 시간 기준</p>
+      ${ready.length ? '<ul>'+rows(ready)+'</ul>' : '<p>연락할 미동의 내역이 없습니다.</p>'}
+    </div>
+    ${review.length ? `<div class="ci-heading"><h3>확인 후 연락 · ${total(review)}건</h3><p>위 명단을 복사할 때 제외됩니다.</p></div><ul>${rows(review)}</ul>` : ''}
+  </div>`;
+}
+
 function cleanText(el){
  if(!el)return '';const clone=el.cloneNode(true);
  clone.querySelectorAll('.ci-copy,.cla-copy-btn,.cla-note-btn,.material-icons-round,[aria-hidden="true"]').forEach(n=>n.remove());
@@ -58,7 +98,7 @@ function cleanText(el){
  return (clone.textContent||'').replace(/[ \t]+/g,' ').replace(/ *\n */g,'\n').replace(/\n{3,}/g,'\n\n').trim();
 }
 function fallback(text){let dlg=document.getElementById('ci-copy-dialog');if(dlg)dlg.remove();dlg=document.createElement('dialog');dlg.id='ci-copy-dialog';dlg.className='ci-copy-dialog';dlg.innerHTML='<h3>복사할 내용</h3><p>브라우저에서 자동 복사를 허용하지 않았습니다. 아래 내용을 선택해 복사해 주세요.</p><textarea aria-label="공유할 현황" readonly></textarea><button type="button">닫기</button>';document.body.appendChild(dlg);dlg.querySelector('textarea').value=text;dlg.querySelector('button').onclick=()=>dlg.close();dlg.addEventListener('close',()=>dlg.remove(),{once:true});dlg.showModal();dlg.querySelector('textarea').select();}
-async function copy(text,btn){if(!text)return;const initial=btn.innerHTML;btn.disabled=true;try{if(!navigator.clipboard?.writeText)throw Error('unavailable');await navigator.clipboard.writeText(text);btn.innerHTML=icon('check');const status=document.getElementById('ci-copy-status');if(status)status.textContent='현황을 클립보드에 복사했습니다.';}catch(_){fallback(text);}finally{btn.disabled=false;setTimeout(()=>{if(btn.isConnected)btn.innerHTML=initial;},1600);}}
+async function copy(text,btn){if(!text)return;const initial=btn.innerHTML;btn.disabled=true;try{if(!navigator.clipboard?.writeText)throw Error('unavailable');await navigator.clipboard.writeText(text);btn.innerHTML=btn.dataset?.ciKey==='ci-consent-ready'?'복사 완료':icon('check');const status=document.getElementById('ci-copy-status');if(status)status.textContent='현황을 클립보드에 복사했습니다.';}catch(_){fallback(text);}finally{btn.disabled=false;setTimeout(()=>{if(btn.isConnected)btn.innerHTML=initial;},1600);}}
 function install(getContext){readContext=getContext;
  document.addEventListener('keydown',event=>{
   const tab=event.target.closest('#cla-tabbar [role="tab"]');if(!tab||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
@@ -67,7 +107,13 @@ function install(getContext){readContext=getContext;
   event.preventDefault();tabs[i].click();tabs[i].focus();
  });document.addEventListener('click',event=>{
  const btn=event.target.closest('[data-ci-copy]');if(btn){const c=readContext();if(!c?.ready||!state)return;const section=btn.dataset.ciCopy;let text;
- if(section==='dom'){const target=document.getElementById(btn.dataset.ciKey);text=`클래스 체크아웃 | ${state.period}\n${cleanText(target)}`;}else text=report(state.model,state.period,section,btn.dataset.ciKey);copy(text,btn);}
+ if(section==='dom'){const target=document.getElementById(btn.dataset.ciKey);
+ if(btn.dataset.ciKey==='ci-consent-ready' && (!target || Date.now()-Number(target.dataset.readAt)>300000)){
+   const panel=document.getElementById('cla-panel-consent');
+   panel.innerHTML='<p role="alert">조회한 지 5분이 지났습니다. 체크아웃을 새로고침한 뒤 최신 명단을 복사해 주세요.</p>';
+   return;
+ }
+ text=`클래스 체크아웃 | ${state.period}\n${cleanText(target)}`;}else text=report(state.model,state.period,section,btn.dataset.ciKey);copy(text,btn);}
  const date=event.target.closest('[data-ci-date]');if(date&&readContext()?.ready)readContext().selectDate(date.dataset.ciDate);
  });}
 function decorate(){const rootEl=document.getElementById('classlog-audit-modal');if(!rootEl)return;
@@ -75,5 +121,5 @@ function decorate(){const rootEl=document.getElementById('classlog-audit-modal')
  for(const [id,sel] of specs){const container=document.getElementById(id),title=container?.querySelector(sel);if(title&&!title.querySelector('.ci-copy'))title.insertAdjacentHTML('beforeend',button('dom',id,title.textContent));}
  rootEl.querySelectorAll('[data-ci-copy]').forEach(b=>b.disabled=!readContext?.()?.ready);
 }
-const api={aggregate,report,renderSummary,renderInsights,renderRanking,button,update,install,decorate};root.PortalCheckoutUI=api;if(typeof module!=='undefined')module.exports=api;
+const api={aggregate,consentGroups,renderConsent,report,renderSummary,renderInsights,renderRanking,button,update,install,decorate};root.PortalCheckoutUI=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

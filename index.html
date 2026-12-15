@@ -5533,17 +5533,19 @@
       <button class="nav-btn" onclick="changeClassLogAuditMonth(-1)"><span class="material-icons-round">chevron_left</span></button>
       <div id="cla-month-title" class="cla-month-title">-</div>
       <button class="nav-btn" onclick="changeClassLogAuditMonth(1)"><span class="material-icons-round">chevron_right</span></button>
-      <button class="refresh-btn" onclick="loadClassLogAuditData(true)"><span class="material-icons-round">refresh</span></button>
+      <button class="refresh-btn" aria-label="체크아웃 새로고침" onclick="loadClassLogAuditData(true)"><span class="material-icons-round">refresh</span></button>
       <button class="refresh-btn feature-notion-paused" aria-hidden="true" tabindex="-1" onclick="syncNotionClassLogsForAudit()" title="Notion 수업일지 기능은 보류 중입니다."><span class="material-icons-round">sync</span></button>
     </div>
     <div id="cla-tabbar" class="cla-tabbar" role="tablist" aria-label="클래스 체크아웃 보기" style="display:none;">
       <button class="cla-tab active" data-tab="overview" role="tab" id="cla-tab-overview" aria-controls="cla-panel-overview" aria-selected="true" onclick="setClassLogAuditTab('overview')"><span class="material-icons-round" aria-hidden="true">space_dashboard</span>대시보드</button>
       <button class="cla-tab" data-tab="ranking" role="tab" id="cla-tab-ranking" tabindex="-1" aria-controls="cla-panel-ranking" aria-selected="false" onclick="setClassLogAuditTab('ranking')"><span class="material-icons-round" aria-hidden="true">leaderboard</span>제출률 랭킹</button>
       <button class="cla-tab" data-tab="missing" role="tab" id="cla-tab-missing" tabindex="-1" aria-controls="cla-panel-missing" aria-selected="false" onclick="setClassLogAuditTab('missing')"><span class="material-icons-round" aria-hidden="true">assignment_late</span>미제출 명단</button>
+      <button class="cla-tab" data-tab="consent" role="tab" id="cla-tab-consent" tabindex="-1" aria-controls="cla-panel-consent" aria-selected="false" onclick="setClassLogAuditTab('consent')"><span class="material-icons-round" aria-hidden="true">draw</span>시수 미동의</button>
       <button class="cla-tab feature-notion-paused" aria-hidden="true" tabindex="-1" data-tab="notion" onclick="setClassLogAuditTab('notion')">노션 수업일지</button>
     </div>
     </div>
     <div class="cla-dash">
+      <div id="cla-panel-consent" role="tabpanel" aria-labelledby="cla-tab-consent" class="cla-tab-panel"></div>
       <div id="cla-panel-overview" role="tabpanel" aria-labelledby="cla-tab-overview" class="cla-tab-panel active">
         <div id="cla-summary-cards" class="cla-summary-cards"></div>
         <div id="cla-insights"></div><div id="ci-copy-status" class="ci-sr" role="status" aria-live="polite"></div>
@@ -5951,17 +5953,17 @@
 <link rel="stylesheet" href="portal-admin-ui.css?v=1">
 <script src="portal-admin-ui.js?v=2"></script>
 <link rel="stylesheet" href="portal-period.css?v=573">
-<link rel="stylesheet" href="portal-checkout-insights.css?v=573.1">
-<script src="portal-checkout-insights.js?v=1"></script>
+<link rel="stylesheet" href="portal-checkout-insights.css?v=581">
+<script src="portal-checkout-insights.js?v=581"></script>
 <script src="portal-period.js?v=1"></script>
 <script src="./student-gender-icons.js?v=530"></script>
 <script src="./enrollment-grades.js?v=532"></script>
 <script src="./portal-runtime-config.js?v=527"></script>
-<script src="./portal-release-notes.js?v=580"></script>
+<script src="./portal-release-notes.js?v=581"></script>
 <script src="./portal-direct-bootstrap.js?v=566"></script>
 <script src="./access-upload-direct.js?v=519"></script>
 <script src="./access-dashboard-direct.js?v=intranet-combined-20260911"></script>
-<script src="./class-log-overview-direct.js?v=526"></script>
+<script src="./class-log-overview-direct.js?v=581"></script>
 <script>
   // [V111.0] FINAL FIX - CALENDAR & TIME CALCULATION
   const FIREBASE_DB_URL = "https://sedu-portal-default-rtdb.firebaseio.com/";
@@ -6576,6 +6578,12 @@
       timeoutMs: JSONP_TIMEOUT_XLONG,
       retries: 1
     }).then(function(result) {
+      const proof = result?.hoursAgreement;
+      const first = payload?.rows?.[0];
+      if (result?.success && proof?.signed === true && (!first || proof.date !== first.date ||
+          !proof.teacher || normalizeTeacherName(proof.teacher) !== normalizeTeacherName(first.teacher))) {
+        throw new Error('시수 동의 수업일 또는 강사가 일치하지 않습니다.');
+      }
       if (typeof successHandler === 'function') successHandler(result);
     }).catch(function(error) {
       if (typeof failureHandler === 'function') failureHandler(error);
@@ -6605,7 +6613,7 @@
   window.appState.teacherHoursDashboardPending = window.appState.teacherHoursDashboardPending || {};
   window.appState.studentStatsWarmupStarted = window.appState.studentStatsWarmupStarted || false;
   window.appState.studentManagementWarmupStarted = window.appState.studentManagementWarmupStarted || false;
-  const APP_VERSION = 'v580';
+  const APP_VERSION = 'v581';
   const SYNCHRO_PORTAL_API_URL = 'https://synchro-s.vercel.app/api/portal/student-timetables';
   const TEACHER_PORTAL_FIREBASE_CONFIG = {
     apiKey: 'AIzaSyCFM21ZxgwIYwmjRPaAOp5bL9Kprqiyppg',
@@ -8346,12 +8354,7 @@
   }
 
   function isSignedLocal(dateKey) {
-    try {
-      const key = getSignedStorageKey(dateKey);
-      return !!window.localStorage.getItem(key);
-    } catch (e) {
-      return false;
-    }
+    return isRecentlyConfirmedSignedLocal(dateKey);
   }
 
   function isRecentlyConfirmedSignedLocal(dateKey) {
@@ -8360,6 +8363,7 @@
       const recordedAt = Number(window.localStorage.getItem(key) || 0);
       return Number.isFinite(recordedAt)
         && recordedAt > 0
+        && recordedAt <= Date.now()
         && Date.now() - recordedAt <= HOURS_AGREEMENT_CONFIRMATION_GUARD_MS;
     } catch (e) {
       return false;
@@ -8373,6 +8377,7 @@
     if (!targetTeacher) return;
     if (normalizeTeacherName(targetTeacher) === normalizeTeacherName(viewTeacherName || currentUser.name)) signedDateMap[dateKey] = true;
     markSignedLocal(dateKey, targetTeacher);
+    window.confirmPortalLessonCheckHours?.(dateKey, targetTeacher);
     const scopeKey = getTeacherDataScopeKey({
       year: Number(match[1]),
       month0: Number(match[2]) - 1,
@@ -8425,7 +8430,7 @@
     confirmHoursAgreementInCaches(key, viewTeacherName || currentUser.name || '', signedAt || '');
     renderCalendar(currentYear, currentMonth);
     let stampBox = document.getElementById(`submit-stamp-${day}`);
-    if (!stampBox && selectedDay === day) {
+    if (selectedDay === day) {
       rerenderSelectedHoursDetail();
       stampBox = document.getElementById(`submit-stamp-${day}`);
     }
@@ -8568,7 +8573,7 @@
 
     if (!list.some(item => getCalculatedHours(item) > 0)) return h;
     h += `<div class="daily-submit-wrap">
-      <button id="daily-class-log-submit-${day}" class="btn-log-submit" onclick="submitDailyClassLogs(${day})"><span class="submit-pen">✍</span>선택한 날짜의 수업 결산 서명하기</button>
+      <button id="daily-class-log-submit-${day}" class="btn-log-submit" onclick="submitDailyClassLogs(${day})"><span class="submit-pen">✍</span>${signed ? '수업 기록 수정 후 다시 서명하기' : '선택한 날짜의 수업 결산 서명하기'}</button>
       <div class="submit-sign">
         나는 위 수업일지를 제출했으며, 오늘자 출결 시수 내용에 동의합니다.
         <div class="submit-signature">
@@ -8618,6 +8623,7 @@
     const submitButton = document.getElementById(`daily-class-log-submit-${day}`);
     classLogSubmitInFlight.add(pendingKey);
     if (submitButton) {
+      submitButton.dataset.retryLabel = submitButton.textContent.replace('✍', '').trim();
       submitButton.disabled = true;
       submitButton.innerHTML = '<span class="submit-pen">✍</span>시수 동의 저장 중…';
     }
@@ -8643,9 +8649,10 @@
         return showToast(rows[0].teacher + ' 선생님의 ' + rows[0].date + ' 시수 동의를 완료했습니다.');
       }
       playSubmitStamp(day, res.hoursAgreement.signedAt || '');
-      if (submitButton) {
-        submitButton.disabled = true;
-        submitButton.innerHTML = '<span class="submit-pen">✓</span>시수 동의 완료';
+      const savedButton = document.getElementById(`daily-class-log-submit-${day}`);
+      if (savedButton) {
+        savedButton.disabled = true;
+        savedButton.innerHTML = '<span class="submit-pen">✓</span>시수 동의 완료';
       }
       if (res.firebaseSynced === false) showToast('시수 동의는 완료됐습니다. Firebase 백업은 지연 중입니다.', 'warning');
       else showToast(`${res.hoursAgreement.date || rows[0].date} 시수 동의를 완료했습니다.`);
@@ -8674,7 +8681,7 @@
     const button = document.getElementById(`daily-class-log-submit-${day}`);
     if (!button) return;
     button.disabled = false;
-    button.innerHTML = '<span class="submit-pen">✍</span>선택한 날짜의 수업 결산 서명하기';
+    button.innerHTML = '<span class="submit-pen">✍</span>' + (button.dataset.retryLabel || '선택한 날짜의 수업 결산 서명하기');
   }
 
   // Function Hoisting
@@ -9824,9 +9831,11 @@ window.SeduHubAdapter={
         throw makePortalSupabaseError_('시수 동의 판정 엔진이 준비되지 않았습니다.', 'SUPABASE_CLASS_LOG_ENGINE_MISSING');
       }
       const teacherKey = normalizeTeacherName(teacherName);
-      const attendanceRows = Array.isArray(result.attendanceRows) ? result.attendanceRows : [];
-      const classLogRows = Array.isArray(result.classLogRows) ? result.classLogRows : [];
-      const signatureRows = Array.isArray(result.signatureRows) ? result.signatureRows : [];
+      if (![result.attendanceRows, result.classLogRows, result.signatureRows].every(Array.isArray)) {
+        throw makePortalSupabaseError_('시수 동의 자료가 누락되었습니다. 다시 조회해 주세요.', 'SUPABASE_LIVE_RPC_INVALID');
+      }
+      const attendanceRows = result.attendanceRows;
+      const { classLogRows, signatureRows } = result;
       const rows = attendanceRows.map(normalizeStudentStatsAttendanceRow_).filter(function(row) {
         return String(row.dateKey || '').slice(0, 7) === monthKey
           && normalizeTeacherName(row.teacher) === teacherKey;
@@ -9836,34 +9845,21 @@ window.SeduHubAdapter={
           updatedAt: row.updatedAt || ''
         });
       });
-      const classDates = Object.create(null);
-      rows.forEach(function(row) {
-        if (!row || !row.dateKey) return;
-        if (String(row.status || '') === '당일취소' || (String(row.status || '').includes('예고') && String(String(row.status || '')) !== '결석예고 · 실제 대체수업')) return;
-        if (Number(row.hours || 0) <= 0) return;
-        classDates[row.dateKey] = true;
-      });
-      const signedDateMap = Object.keys(classDates).reduce(function(map, dateKey) {
-        map[dateKey] = false;
-        return map;
-      }, {});
+      const signedDateMap = {};
       const agreementOverview = window.PortalClassLogOverviewEngine.build(
         attendanceRows,
         classLogRows,
         signatureRows,
         year,
         month,
-        { compact: false, batches: [] }
+        { compact: false, batches: [], calculateHours: getCalculatedHours }
       );
-      Object.keys(signedDateMap).forEach(function(dateKey) {
+      Object.keys(agreementOverview.dayMap).forEach(function(dateKey) {
         const day = agreementOverview && agreementOverview.dayMap && agreementOverview.dayMap[dateKey];
         const teacher = day && Array.isArray(day.teachers)
           ? day.teachers.find(function(item) { return normalizeTeacherName(item.teacher) === teacherKey; })
           : null;
-        signedDateMap[dateKey] = !!(teacher && (
-          teacher.hoursAgreementSource === 'signature'
-          || teacher.status === '제출 완료'
-        ));
+        if (teacher?.hasClass) signedDateMap[dateKey] = teacher.hoursAgreementSigned === true;
       });
       return {
         success: true,
@@ -9889,7 +9885,7 @@ window.SeduHubAdapter={
             signedDateMeta: {
               teacherName: teacherName,
               monthKey: monthKey,
-              classDayCount: Object.keys(classDates).length,
+              classDayCount: Object.keys(signedDateMap).length,
               signedDayCount: Object.keys(signedDateMap).filter(function(dateKey) { return signedDateMap[dateKey]; }).length,
               source: 'supabase-signatures-class-log-live'
             },
@@ -10148,6 +10144,7 @@ window.SeduHubAdapter={
     ]).then(function(results) {
       // Zero submitted logs is a valid month, not a reason to query GAS.
       const overview = window.PortalClassLogOverviewEngine.build(results[0], results[1], results[2], year, month, {
+        calculateHours: getCalculatedHours,
         compact: action === 'getClassCheckoutDashboardData' || (payload && payload.compact === true),
         batches: results[3].map(function(batch) {
           return Object.assign({}, batch, { metadata: {
@@ -22419,7 +22416,7 @@ window.SeduHubAdapter={
     setupClassLogAuditTabs();
     setClassLogAuditTab('overview');
     showAdminManagementModal('classlog-audit-modal');
-    loadClassLogAuditData(false);
+    loadClassLogAuditData(true);
   }
 
   function setupClassLogAuditTabs() {
@@ -22442,6 +22439,7 @@ window.SeduHubAdapter={
       ['cla-panel-overview', 'overview'],
       ['cla-panel-ranking', 'ranking'],
       ['cla-panel-missing', 'missing'],
+      ['cla-panel-consent', 'consent'],
       ['cla-panel-notion', 'notion']
     ];
     mapping.forEach(([id, name]) => {
@@ -22449,6 +22447,7 @@ window.SeduHubAdapter={
       if (!el) return;
       el.classList.toggle('active', name === nextTab);
     });
+    if (nextTab === 'consent') loadClassLogAuditData(true);
   }
 
   function changeClassLogAuditMonth(offset) {
@@ -22456,7 +22455,7 @@ window.SeduHubAdapter={
     if (classLogAuditMonth > 11) { classLogAuditMonth = 0; classLogAuditYear++; }
     if (classLogAuditMonth < 0) { classLogAuditMonth = 11; classLogAuditYear--; }
     classLogAuditSelectedKey = '';
-    loadClassLogAuditData(false);
+    loadClassLogAuditData(true);
   }
 
   function getClassLogCacheKey(year, month0) {
@@ -22563,15 +22562,51 @@ window.SeduHubAdapter={
     const loadId=++classLogAuditLoadId_,uid=currentUser.uid,year=classLogAuditYear,month0=classLogAuditMonth;
     const current=()=>isAdminMode && currentUser.uid===uid && loadId===classLogAuditLoadId_ && year===classLogAuditYear && month0===classLogAuditMonth;
     document.getElementById('cla-month-title').textContent=PortalPeriod.label(year,month0);
-    classLogAuditData=null;renderClassLogAuditLoadingState('두 달의 수업·시수 동의·수업일지를 확인하고 있습니다.');
+    const consentPanel = document.getElementById('cla-panel-consent');
+    const checkIssues = classLogAuditActiveTab === 'consent';
+    consentPanel.textContent = '시수 동의와 오류 신고를 확인하고 있습니다.';
+    document.getElementById('cla-insights').replaceChildren();
+    document.getElementById('cla-teacher-search-result').replaceChildren();
+    classLogAuditData = null;
+    renderClassLogAuditLoadingState('두 달의 수업·시수 동의·수업일지를 확인하고 있습니다.');
     setClassLogAuditReadStatus_('두 달의 내역을 불러오고 있습니다.',false);
-    return requestClassLogPeriod_(year,month0,{compact:true,forceRefresh:!!forceRefresh,timeoutMs:JSONP_TIMEOUT_XLONG,retries:2}).then(function(res){
-      if(!current())return;classLogAuditData=res;renderClassLogAuditCalendar();setClassLogAuditReadStatus_('두 달 조회 완료 · '+new Date().toLocaleTimeString('ko-KR'),false);
-    }).catch(function(error){
-      if(!current())return;
-      ['cla-summary-cards','cla-grid','cla-detail','cla-ranking','cla-bottom-table-wrap'].forEach(id=>{document.getElementById(id).textContent='두 달의 조회 결과를 확인할 수 없습니다.';});
+    const overview = requestClassLogPeriod_(year, month0, {
+      compact:true, forceRefresh:checkIssues || !!forceRefresh, timeoutMs:JSONP_TIMEOUT_XLONG, retries:2
+    });
+    // A failed issue lookup must not be interpreted as an empty inbox.
+    const issues = checkIssues ? readClassLogConsentIssues(year, month0).catch(() => null) : null;
+    return Promise.all([overview, issues]).then(function([res, reports]) {
+      if (!current()) return;
+      classLogAuditData = res;
+      renderClassLogAuditCalendar();
+      const now = new Date();
+      setClassLogAuditReadStatus_('두 달 조회 완료 · ' + now.toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul'}) + ' (한국 시간)', false);
+      if (checkIssues) {
+        consentPanel.innerHTML = reports
+          ? PortalCheckoutUI.renderConsent(res, reports, now)
+          : '<p role="alert">오류 신고를 확인하지 못해 연락 명단을 표시하지 않았습니다. 체크아웃을 새로고침해 주세요.</p>';
+      }
+    }).catch(function() {
+      if (!current()) return;
+      classLogAuditData = null;
+      ['cla-summary-cards','cla-grid','cla-detail','cla-ranking','cla-bottom-table-wrap','cla-panel-consent'].forEach(id=>{document.getElementById(id).textContent='두 달의 조회 결과를 확인할 수 없습니다.';});
       setClassLogAuditReadStatus_('조회 실패 · 새로 불러오기를 눌러 주세요.',true);
     });
+  }
+
+  async function readClassLogConsentIssues(year, month0) {
+    portalApi.setRoute('getTeacherHoursIssueReports', 'supabase');
+    const months = await Promise.all(PortalPeriod.months(year, month0).map(async month => {
+      const result = await portalApi.call('getTeacherHoursIssueReports', {
+        year:month.year, month:month.month0 + 1, status:''
+      }, { timeoutMs:10000, retries:1 });
+      if (!result?.success || result.isAdmin !== true || !Array.isArray(result.rows)) throw Error('시수 신고 확인 실패');
+      return result.rows.map(normalizeTeacherHoursIssueReport_).map(row => ({
+        teacher:window.PortalClassLogOverviewEngine.teacherName(row.teacherName),
+        date:row.lessonDate, status:row.workflowStatus
+      }));
+    }));
+    return months.flat();
   }
 
   function syncNotionClassLogsForAudit() {
@@ -27749,7 +27784,7 @@ window.SeduHubAdapter={
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <link rel="stylesheet" href="hours-history.css?v=533">
 <script src="hours-history.js?v=533"></script>
-<link rel="stylesheet" href="portal-home.css?v=576">
+<link rel="stylesheet" href="portal-home.css?v=581">
 <link rel="stylesheet" href="hours-desktop.css?v=579">
 <link rel="stylesheet" href="hours-timeline.css?v=578">
 <link rel="stylesheet" href="hours-stats-page.css?v=578">
@@ -27762,7 +27797,7 @@ window.SeduHubAdapter={
 <script src="lesson-logs-config.js?v=2"></script>
 <script src="lesson-log-editor.js?v=571"></script>
 <link rel="stylesheet" href="portal-reminder.css?v=558">
-<script src="portal-reminder.js?v=558"></script>
+<script src="portal-reminder.js?v=581"></script>
 <script src="missing-hours.js?v=570"></script>
 <script type="module" src="hub-start.mjs?v=20261212-ready"></script>
 <link rel="stylesheet" href="portal-welcome.css?v=545">

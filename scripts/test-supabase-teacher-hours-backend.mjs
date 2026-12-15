@@ -128,6 +128,7 @@ const context = {
         const submitted = logs.some(row => row.status !== '미제출');
         return { dayMap: { [dateKey]: { teachers: [{
           teacher: '테스트강사',
+          hasClass: true, hoursAgreementSigned: signature || submitted,
           hoursAgreementSource: signature ? 'signature' : '',
           status: submitted ? '제출 완료' : '기록없음'
         }] } } };
@@ -154,6 +155,7 @@ const context = {
     tokenRefreshRequests.push(forceRefresh === true);
     return Promise.resolve(token);
   },
+  getCalculatedHours: row => Number(row.hours),
   normalizeTeacherName(value) { return String(value || '').normalize('NFKC').replace(/\s*T$/i, '').replace(/\s+/g, ''); },
   buildStudentStatsDataFromRows(rows, monthKey) {
     assert.equal(monthKey, '2026-06');
