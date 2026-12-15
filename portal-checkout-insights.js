@@ -59,7 +59,7 @@ function consentGroups(data, reports, today) {
       if (!row.hasClass || !(row.taughtCount > 0) || row.hoursAgreementSigned === true) continue;
       const teacher = row.teacher;
       const reason = pending.has(date+'|'+teacher) ? '시수 오류 처리 중'
-        : row.hoursAgreementSigned !== false || row.logCount > 0 ? '서명·일지 대조 필요' : '';
+        : row.hoursAgreementSigned !== false ? '서명 확인 필요' : '';
       const group = reason ? review : ready;
       if (!group.has(teacher)) group.set(teacher, []);
       group.get(teacher).push({date, reason});
@@ -80,7 +80,7 @@ function renderConsent(data, reports, now) {
   return `<div class="ci-consent">
     <div class="ci-heading"><h3>연락 대상 ${ready.length}명 · 미동의 ${total(ready)}건
       ${ready.length ? '<button type="button" class="ci-consent-copy" data-ci-copy="dom" data-ci-key="ci-consent-ready" aria-label="연락 대상 명단 복사">명단 복사</button>' : ''}</h3>
-      <p>어제까지 인정 시수가 있는 수업일만 집계합니다. 처리 중인 오류 신고나 미확인 일지가 있는 날은 명단에서 제외합니다.</p>
+      <p>어제까지 인정 시수가 있는 수업일만 집계합니다. 수업일지 제출 여부와 관계없이 서명만 확인합니다. 시수 오류 처리 중인 날짜는 제외합니다.</p>
     </div>
     <div id="ci-consent-ready" data-read-at="${now.getTime()}">
       <p>시수 미동의 · ${kst.slice(0,10)} ${kst.slice(11,16)} 한국 시간 기준</p>

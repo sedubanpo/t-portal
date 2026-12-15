@@ -185,6 +185,8 @@
 #daily-detail .hours-empty-state { padding: 24px 12px; color: var(--timeline-muted); text-align: center; }
 
 #daily-detail .btn-log-submit { min-height: 44px; box-shadow: none; border-radius: 8px; background: #1e55a4; }
+#daily-detail .consent-only-help { margin: 8px 0 14px; font-size: 13px; line-height: 1.55; color: #47607c; word-break: keep-all; }
+#daily-detail .consent-only-help + .btn-log-submit { background: #fff; border: 1px solid #c7d7ec; color: #2c4d77; font-size: 13px; }
 #daily-detail .btn-log-submit::after, #daily-detail .submit-sign::before { display: none; }
 #daily-detail .submit-sign { border: 0; border-radius: 6px; box-shadow: none; background: #f5f8fc; color: #43546a; font-weight: 550; }
 

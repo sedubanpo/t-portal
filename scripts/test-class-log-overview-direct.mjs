@@ -49,7 +49,7 @@ for (const status of ['당일 취소','당취','결석예고']) {
   assert.equal(check([{...replacement,status}]).taughtTeacherCount,0);
 }
 assert.equal(check(attendance, logs).agreementTeacherCount, 0);
-assert.equal(check([replacement], [logs[0]]).agreementTeacherCount, 1);
+assert.equal(check([replacement], [logs[0]]).agreementTeacherCount, 0);
 assert.equal(check([replacement], [logs[0]], [{...signatures[0], signed:false}]).agreementTeacherCount, 0);
 assert.equal(check([replacement], [{...logs[0], student_name:'다른학생'}]).agreementTeacherCount, 0);
 assert.equal(check([replacement], [logs[1]], signatures).agreementTeacherCount, 1);

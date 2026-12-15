@@ -49,7 +49,7 @@ function makePortalRest(key, fetcher=fetch) {
   return async function rest(path, options={}) {
     if (!key) throw new Error('Portal identity service unavailable');
     const response=await fetcher('https://wfgtqajdkwzuqkwygcft.supabase.co/rest/v1/'+path,{
-      method:options.method||'GET', headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:options.ignoreDuplicates?'resolution=ignore-duplicates,return=minimal':'return=minimal'},
+      method:options.method||'GET', headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:options.representation?'return=representation':options.ignoreDuplicates?'resolution=ignore-duplicates,return=minimal':'return=minimal'},
       body:options.body?JSON.stringify(options.body):undefined,signal:AbortSignal.timeout(10000)
     });
     if (!response.ok) throw new Error('Portal identity storage failed ('+response.status+')');

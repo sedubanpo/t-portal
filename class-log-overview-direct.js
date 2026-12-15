@@ -217,11 +217,8 @@
         const log = logMap[key] || emptyLog(), portalLog = subset(log), stats = effective(taught, log), portalStats = effective(taught, portalLog);
         const hasClass = taught.count > 0, status = statusLabel(hasClass, log, stats), portalStatus = statusLabel(hasClass, portalLog, portalStats), signature = signatureMap[key];
         if (!hasClass && log.total === 0) return;
-        // An explicit signature wins, including false. Only a complete, matched
-        // legacy settlement can stand in for a missing signature record.
-        const legacy = !signature && hasClass && portalStats.matched === taught.count
-          && portalStats.submitted === taught.count && portalLog.total >= taught.count;
-        const agreementSigned = signature ? signature.signed : legacy;
+        // A journal (including a consultation substitute) never proves consent.
+        const agreementSigned = signature?.signed === true;
         if (agreementSigned) { agreementRecordTeachers.push(teacher); if (hasClass) agreementTeachers.push(teacher); }
         if (hasClass && status === '제출 완료') submittedTeachers.push(teacher);
         if (hasClass && status === '미제출') missingTeachers.push(teacher);
@@ -233,7 +230,7 @@
           reasons: Object.keys(log.reasons), sourceCounts: log.sourceCounts,
           portalLogCount: portalLog.total, portalSubmittedCount: portalStats.submitted, portalMissingCount: portalStats.missing, portalStatus,
           notionLogCount: 0, notionSubmittedCount: 0, notionMissingCount: hasClass ? stats.missing : 0, notionStatus: hasClass ? '기록없음' : '기록 없음',
-          hoursAgreementSigned: agreementSigned, hoursAgreementSource: signature && signature.signed ? 'signature' : (agreementSigned ? 'legacy-class-log' : ''),
+          hoursAgreementSigned: agreementSigned, hoursAgreementSource: agreementSigned ? 'signature' : '',
           hoursAgreementSignedAt: signature ? text(signature.signedAt) : '', hoursAgreementSignedBy: signature ? text(signature.signedBy) : '',
           logEntries: log.entries, taughtLessons: taught.lessons, taughtStudents: Object.keys(taught.students), status
         });

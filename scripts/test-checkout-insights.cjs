@@ -24,7 +24,7 @@ test('copy is blocked when session or data is not ready',async()=>{const h=copyH
 
 test('checkout copy installation is executable inline code, never hidden inside an external script tag',()=>{const scripts=[...source.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)];const install=scripts.find(m=>m[2].includes('PortalCheckoutUI.install'));assert(install);assert(!/\bsrc\s*=/.test(install[1]));});
 
-test('reminders use past KST dates, hold open reports and unsigned logs, escape names',()=>{
+test('reminders use past KST dates, hold open reports independently of logs, escape names',()=>{
  const unsigned={teacher:'가<나>',hasClass:true,taughtCount:1,hoursAgreementSigned:false};
  const dayMap={};
  for(const d of ['11-30','12-01','12-02','12-03','12-04','12-05','12-06','12-07'])dayMap['2026-'+d]={teachers:[{...unsigned}]};
@@ -33,10 +33,10 @@ test('reminders use past KST dates, hold open reports and unsigned logs, escape 
  dayMap['2026-12-05'].teachers[0].hasClass=false;
  const reports=['received','held'].map((status,i)=>({teacher:unsigned.teacher,status,date:'2026-12-0'+(3+i)}));
  const groups=U.consentGroups({dayMap},reports,'2026-12-06');
- assert.deepEqual(groups.ready[0][1].map(x=>x.date),['2026-11-30']);
- assert.deepEqual(groups.review[0][1].map(x=>x.date),['2026-12-02','2026-12-03','2026-12-04']);
+ assert.deepEqual(groups.ready[0][1].map(x=>x.date),['2026-11-30','2026-12-02']);
+ assert.deepEqual(groups.review[0][1].map(x=>x.date),['2026-12-03','2026-12-04']);
  const html=U.renderConsent({dayMap},reports,new Date('2026-12-05T15:00Z'));
- assert.match(html,/연락 대상 1명 · 미동의 1건/);
+ assert.match(html,/연락 대상 1명 · 미동의 2건/);
  assert.match(html,/가&lt;나&gt;/);
  assert.doesNotMatch(html,/12\/06/);
 });

@@ -47,6 +47,9 @@ async function test(engine, mobile) {
         if (!file.startsWith(root + path.sep) || !fs.existsSync(file)) return route.fulfill({status:404,body:''});
         return route.fulfill({contentType:types[path.extname(file)] || 'application/octet-stream',body:fs.readFileSync(file)});
       }
+      if (url.pathname.endsWith('/teacherHoursConsent')) {
+        return route.fulfill({headers,json:{success:true,today:'2026-12-08',days:[],blocked:false}});
+      }
       if (url.pathname.endsWith('teacherPortalBootstrap') && route.request().method() === 'POST') {
         const req = route.request().postDataJSON();
         if (req.mode === 'hoursUploadDays') {
@@ -68,7 +71,7 @@ async function test(engine, mobile) {
     await page.goto('https://portal.test/',{waitUntil:'load'});
     await page.evaluate(({teacher,records,month}) => {
       const uid = 'qa';
-      teacherPortalFirebaseState.auth = {currentUser:{uid}};
+      teacherPortalFirebaseState.auth = {currentUser:{uid,getIdToken:async ()=>'synthetic-test'}};
       initializeTeacherPortalFirebaseAuth_ = async () => ({auth:{currentUser:{uid}},firestore:{collection:()=>({
         where(){return this;}, get:async () => ({docs:[]})
       })}});
@@ -85,7 +88,7 @@ async function test(engine, mobile) {
       portalApiBackends.gas = backend;
       portalApiBackends.supabase = backend;
       runLoginBootstrapRequest_ = (_payload,ok) => ok({success:true,studentList:[],homeroomStudents:[],slmsTeacherMap:{}});
-      onLogin({success:true,firebaseUid:uid,name:teacher,loginId:uid,isAdmin:false,links:{},subject:'국어',studentList:[],
+      return onLogin({success:true,firebaseUid:uid,name:teacher,loginId:uid,isAdmin:false,links:{},subject:'국어',studentList:[],
         teacherList:[{name:teacher,subject:'국어'}],homeroomStudents:[],slmsTeacherMap:{},common:[]});
     }, {teacher,records,month});
     const activate = locator => mobile ? locator.tap({timeout:6000}) : locator.click({timeout:6000});

@@ -5,6 +5,11 @@ const { staffReadAccess, inactive } = require('./staff-access');
 const { projectNotices, projectLatestHours } = require('./home-data');
 const {ensureTeacherIdentity,ensureStaffIdentity,makePortalRest} = require('./identity');
 admin.initializeApp();
+exports.teacherHoursConsent=onRequest({
+  region:'asia-northeast3',timeoutSeconds:30,memory:'256MiB',maxInstances:5,
+  secrets:['INTRANET_PORTAL_SERVICE_KEY'],
+  cors:['https://sedubanpo.github.io','https://fir-lms-prod.web.app','https://fir-lms-prod.firebaseapp.com']
+},require('./hours-consent').makeHandler(admin));
 // New writer is server-gated by portalLessonLogConfig/runtime.enabled.
 const lessonLogs=require('./lesson-logs/http');
 const lessonIdentity={serviceAccount:'portal-lesson-runtime@fir-lms-prod.iam.gserviceaccount.com'};
