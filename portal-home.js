@@ -28,7 +28,10 @@
    const profile=side.querySelector('.header-area');summary.append(profile);
    profile.querySelectorAll('.icon-btn').forEach((el,i)=>{el.setAttribute('role','button');el.setAttribute('aria-label',i?'로그아웃':'비밀번호 변경');el.tabIndex=0;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el.click();}};});
    const month=document.createElement('div');month.className='ph-month';month.innerHTML=`<button type="button" aria-label="이전 달" onclick="changeMonth(-1)">${icon('chevron_left')}</button><strong id="ph-month-title"></strong><button type="button" aria-label="다음 달" onclick="changeMonth(1)">${icon('chevron_right')}</button><button type="button" class="ph-history" onclick="portalHomeNavigate('history')">${icon('history')}시수 변경 이력</button>`;summary.append(month);
-   summary.append($('desktop-kpi-board'));
+   const readError=document.createElement('div');
+   readError.id='ph-period-retry';readError.hidden=true;readError.setAttribute('role','alert');
+   readError.innerHTML='<span>수업 현황을 불러오지 못했습니다.</span><button type="button" onclick="refreshCurrentHours()">다시 불러오기</button>';
+   summary.append(readError,$('desktop-kpi-board'));
    const cards=[...$('desktop-kpi-board').children];
    cards.slice(0,2).forEach((card,i)=>card.insertAdjacentHTML('beforeend',`<div class="ph-trend" id="ph-trend-${i}" aria-live="polite">주간 비교 조회 중</div>`));
    cards.forEach((card,i)=>{card.insertAdjacentHTML('afterbegin',`<span class="ph-kpi-icon">${icon(['menu_book','schedule','description'][i])}</span>`);card.tabIndex=0;card.setAttribute('role','button');card.onclick=()=>i<2?openHoursModal():openKpiDetailModal('missing');card.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();card.click();}};});
@@ -123,6 +126,8 @@
  window.renderPortalHome=function(stats){
    install();if(!currentUser?.uid)return;
    $('ph-month-title').textContent=window.PortalPeriod?PortalPeriod.label(currentYear,currentMonth):`${currentYear}년 ${currentMonth+1}월`;
+   $('ph-period-retry').hidden=!stats?.readError;
+   $('desktop-kpi-board').setAttribute('aria-busy',String(!!stats?.pending&&!stats?.readError));
    $('ph-makeup-count').textContent=stats?.pending?'—':Number(stats?.makeupCount||0)+'회';
    const profile=$('dashboard-main').querySelector('.header-area');profile.setAttribute('aria-label',(currentUser.staffReadOnly?'실무자 · 출결 업로드 가능 · ':isAdminMode?'관리자 · ':'')+'현재 조회 강사 '+teacher());
    refreshPortalHomeData();loadPortalLmsNotices();loadComparison();window.maybeShowPortalLessonCheck?.();
@@ -146,8 +151,23 @@
  };
  window.openPortalLatestLesson=function(){
    if(!latest?.date||!latest.rows?.length)return;
-   const [y,m,d]=latest.date.split('-').map(Number),key=scope();currentYear=y;currentMonth=m-1;openHoursModal();
-   loadHoursDashboardData({teacherName:teacher(),onDone:()=>{if(scope()===key&&currentYear===y&&currentMonth===m-1)selectDate(d,null);}});
+   const [y,m,d]=latest.date.split('-').map(Number),key=scope();
+   currentYear=y;currentMonth=m-1;selectedDay=null;hoursFocusedStudentName='';
+   openHoursModal(()=>{if(scope()===key&&currentYear===y&&currentMonth===m-1)selectDate(d,null);});
+ };
+ window.openPortalGradeGuide=function(){
+   let guide=$('ph-grade-guide');
+   if(!guide){
+     guide=document.createElement('dialog');
+     guide.id='ph-grade-guide';guide.setAttribute('aria-labelledby','ph-grade-title');guide.setAttribute('aria-describedby','ph-grade-instructions');
+     guide.innerHTML=`<h2 id="ph-grade-title">성적 제출</h2>
+       <p id="ph-grade-instructions">허브에서 <strong>에스LMS</strong>를 선택하세요. 권한이 있는 담당 학생의 성적을 입력할 수 있습니다.</p>
+       <ol><li>학생 관리</li><li>성적 관리</li><li>성적 입력</li></ol>
+       <footer><button type="button" autofocus>닫기</button><a href="https://sedubanpo.github.io/sso/workspace/?app=lms" target="_blank" rel="noopener noreferrer">허브 열기 ${icon('open_in_new')}<span class="ph-sr-only">새 탭</span></a></footer>`;
+     guide.querySelector('button').onclick=()=>guide.close();
+     document.body.append(guide);
+   }
+   if(!guide.open)guide.showModal();
  };
  let menuOpener=null;
  function setMenuOpen(open,trigger){

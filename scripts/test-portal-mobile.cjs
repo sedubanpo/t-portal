@@ -6,7 +6,8 @@ assert.equal(days.length,7);assert.equal(days[1].rows.length,2);assert.equal(day
 assert.equal(daysForWeek([],new Date(2026,11,28))[6].dateKey,'2027-01-03');assert.equal(escape('<img>'),'&lt;img&gt;');
 const read=n=>fs.readFileSync(path.join(__dirname,'..',n),'utf8');
 assert(read('index.html').includes('viewport-fit=cover'));assert(!read('index.html').includes('user-scalable=0'));
-assert(read('index.html').includes('renderPortalMobileWeek(grid, weekData, start)'));
+assert(read('index.html').includes('renderPortalMobileWeek(grid, weekData, start, filtering)'));
+assert(read('portal-mobile.js').includes('이 날짜에는 검색과 일치하는 수업이 없습니다.'));
 assert(read('portal-home.js').includes('?app=lms'));assert(read('portal-home.js').includes('?app=timetable'));
 assert(read('portal-home.css').includes('env(safe-area-inset-top,0px)'));
 console.log('PASS mobile week boundaries, ordering, empty dates, escaping, safe areas, authorized hub favorites');

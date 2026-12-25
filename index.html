@@ -928,6 +928,9 @@
     .hrm-month-tools { display:flex; align-items:center; gap:10px; }
     .hrm-month-title { font-size:24px; font-weight:900; color:#0f172a; min-width:150px; text-align:center; }
     .hrm-layout { display:grid; grid-template-columns:minmax(320px,0.92fr) minmax(0,1.45fr); gap:14px; min-height:0; flex:1; }
+    .hrm-layout:has(#hrm-detail:empty) { grid-template-columns:minmax(0,1fr); }
+    .hrm-panel:has(> #hrm-detail:empty) { display:none; }
+    .hrm-student-card:focus-visible { outline:3px solid #749ff1; outline-offset:2px; }
     .hrm-panel { border:1px solid #e5e7eb; border-radius:16px; background:#fff; padding:14px; min-height:0; overflow:auto; }
     .hrm-tabbar { display:flex; align-items:center; gap:8px; margin-bottom:12px; flex-wrap:wrap; }
     .hrm-tab { border:1px solid #dbeafe; background:#f8fbff; color:#475569; border-radius:999px; padding:8px 14px; font-size:13px; font-weight:800; cursor:pointer; transition:0.18s; }
@@ -4507,6 +4510,8 @@
     #timetable-modal .tt-search input { width:180px; min-width:0; border:0; outline:none; font:inherit; background:transparent; }
     #timetable-modal .tt-search:focus-within { outline:2px solid #2563eb; outline-offset:2px; }
     #timetable-modal .tt-copy { display:flex; align-items:center; gap:6px; min-height:40px; border:1px solid #cbd5e1; border-radius:10px; padding:8px 12px; background:#fff; color:#1d4ed8; font:inherit; cursor:pointer; }
+    .tt-toolbar :disabled { opacity:.5; cursor:default; }
+    #tt-grid .empty-state button { min-height:44px; margin:6px; padding:8px 14px; border:1px solid #bdcfea; background:white; color:#2056a5; border-radius:10px; font:inherit; cursor:pointer; }
     #timetable-modal .tt-copy-status { color:#475569; font-size:12px; }
     #timetable-modal .tt-timeline .tt-time-head, #timetable-modal .tt-timeline .tt-time-cell { width:52px; }
     #timetable-modal .tt-timeline .tt-head, #timetable-modal .tt-timeline .tt-day-cell { border-right:2px solid #cbd5e1; }
@@ -4543,7 +4548,8 @@
     .tt-toolbar .tt-topbar { margin:0!important; padding:0!important; }
     .tt-toolbar .tt-title-heading { font-size:18px!important; }
     .tt-toolbar .tt-heading-line { gap:8px; }
-    .tt-toolbar #tt-selected-meta { display:none; }
+    .tt-toolbar #tt-selected-meta:not(.tt-show-meta) { display:none; }
+    .tt-toolbar .tt-show-meta { line-height:1.5; margin-top:6px; word-break:keep-all; overflow-wrap:anywhere; }
     .tt-toolbar .tt-copy-status:empty { display:none; }
     .ph-page-bar.ph-timetable-bar { align-items:flex-start; justify-content:flex-start; flex-wrap:wrap; gap:10px; }
     .ph-page-bar.ph-timetable-bar>span { display:none; }
@@ -5070,7 +5076,7 @@
       <button type="button" class="tt-close-btn" onclick="document.getElementById('timetable-modal').style.display='none'" aria-label="주간 시간표 닫기"><span class="material-icons-round">close</span></button>
       <label class="tt-search"><span class="material-icons-round" aria-hidden="true">search</span><input id="tt-search" type="search" placeholder="학생·학교·학년 검색" aria-label="주간 시간표 학생·학교·학년 검색" oninput="renderWeekTimetable()"></label>
       <select id="tt-copy-day" class="tt-copy-day" aria-label="시간표 이미지 복사 범위"><option value="all">전체 주간</option><option value="0">월요일</option><option value="1">화요일</option><option value="2">수요일</option><option value="3">목요일</option><option value="4">금요일</option><option value="5">토요일</option><option value="6">일요일</option></select>
-      <button type="button" class="tt-copy" onclick="copyWeekTimetable()"><span class="material-icons-round" aria-hidden="true">content_copy</span>시간표 이미지 복사</button>
+      <button type="button" class="tt-copy" id="tt-copy-button" onclick="copyWeekTimetable()"><span class="material-icons-round" aria-hidden="true">content_copy</span>시간표 이미지 복사</button>
       <span id="tt-copy-status" role="status" class="tt-copy-status"></span>
     </div>
     <div class="tt-topbar">
@@ -5080,12 +5086,12 @@
             <h3 class="tt-title-heading">📅 주간 시간표</h3>
             <span id="tt-teacher-meta" class="tt-teacher-pill"></span>
             <div class="tt-nav-inline">
-              <button class="nav-btn" onclick="changeWeek(-1)"><span class="material-icons-round">chevron_left</span></button>
-              <span id="week-range-text" class="tt-range-text"></span>
-              <button class="nav-btn" onclick="changeWeek(1)"><span class="material-icons-round">chevron_right</span></button>
+              <button type="button" class="nav-btn" aria-label="이전 주" onclick="changeWeek(-1)"><span class="material-icons-round">chevron_left</span></button>
+              <span id="week-range-text" class="tt-range-text" aria-live="polite"></span>
+              <button type="button" class="nav-btn" aria-label="다음 주" onclick="changeWeek(1)"><span class="material-icons-round">chevron_right</span></button>
             </div>
           </div>
-          <div id="tt-selected-meta" class="tt-selected-meta"></div>
+          <div id="tt-selected-meta" class="tt-selected-meta" role="status" aria-live="polite"></div>
         </div>
       </div>
 
@@ -5422,11 +5428,11 @@
         <h3 style="margin:0; font-size:22px; font-weight:800; color:var(--text-main);">🧑‍🏫 담임 업무</h3>
       </div>
       <div class="hrm-month-tools">
-        <button class="nav-btn" onclick="changeHomeroomMonth(-1)"><span class="material-icons-round">chevron_left</span></button>
+        <button type="button" class="nav-btn" aria-label="담임 업무 이전 달" onclick="changeHomeroomMonth(-1)"><span class="material-icons-round">chevron_left</span></button>
         <div id="hrm-month-title" class="hrm-month-title">-</div>
-        <button class="nav-btn" onclick="changeHomeroomMonth(1)"><span class="material-icons-round">chevron_right</span></button>
-        <button class="refresh-btn" onclick="refreshHomeroomData()" title="담임 정보 다시 불러오기"><span class="material-icons-round">refresh</span></button>
-        <div onclick="closeHomeroomModal()" style="padding:8px; background:#f1f5f9; border-radius:12px; cursor:pointer;">✖</div>
+        <button type="button" class="nav-btn" aria-label="담임 업무 다음 달" onclick="changeHomeroomMonth(1)"><span class="material-icons-round">chevron_right</span></button>
+        <button type="button" class="refresh-btn" aria-label="담임 정보 다시 불러오기" onclick="refreshHomeroomData()" title="담임 정보 다시 불러오기"><span class="material-icons-round">refresh</span></button>
+        <button type="button" class="nav-btn" aria-label="담임 업무 닫기" onclick="closeHomeroomModal()"><span class="material-icons-round" aria-hidden="true">close</span></button>
       </div>
     </div>
     <div class="hrm-layout">
@@ -5437,7 +5443,7 @@
           <button type="button" id="hrm-tab-assigned" class="hrm-tab active" onclick="setHomeroomTab('assigned')">담임 학생</button>
           <button type="button" id="hrm-tab-class" class="hrm-tab" onclick="setHomeroomTab('class')">수업 학생</button>
         </div>
-        <input id="hrm-search-input" class="hrm-search" type="text" placeholder="학생 이름 검색" oninput="setHomeroomSearch(this.value)">
+        <input id="hrm-search-input" class="hrm-search" aria-label="담임 업무 학생 이름 검색" type="search" placeholder="학생 이름 검색" oninput="setHomeroomSearch(this.value)">
         <div id="hrm-student-list" class="hrm-list"></div>
       </div>
       <div class="hrm-panel">
@@ -5960,7 +5966,7 @@
 <script src="./student-gender-icons.js?v=530"></script>
 <script src="./enrollment-grades.js?v=532"></script>
 <script src="./portal-runtime-config.js?v=527"></script>
-<script src="./portal-release-notes.js?v=582"></script>
+<script src="./portal-release-notes.js?v=583"></script>
 <script src="./portal-direct-bootstrap.js?v=566"></script>
 <script src="./access-upload-direct.js?v=519"></script>
 <script src="./access-dashboard-direct.js?v=intranet-combined-20260911"></script>
@@ -6614,7 +6620,7 @@
   window.appState.teacherHoursDashboardPending = window.appState.teacherHoursDashboardPending || {};
   window.appState.studentStatsWarmupStarted = window.appState.studentStatsWarmupStarted || false;
   window.appState.studentManagementWarmupStarted = window.appState.studentManagementWarmupStarted || false;
-  const APP_VERSION = 'v582';
+  const APP_VERSION = 'v583';
   const SYNCHRO_PORTAL_API_URL = 'https://synchro-s.vercel.app/api/portal/student-timetables';
   const TEACHER_PORTAL_FIREBASE_CONFIG = {
     apiKey: 'AIzaSyCFM21ZxgwIYwmjRPaAOp5bL9Kprqiyppg',
@@ -6864,13 +6870,17 @@
     const avatar = document.getElementById('user-avatar');
     if (!avatar) return;
     const imgUrl = normalizeProfileImageUrl(profileImageUrl) || DEFAULT_AVATAR_LOGO_URL;
-    avatar.innerHTML = `<img class="avatar-photo" src="${imgUrl}" alt="${escapeHtml_(name || '강사')}" referrerpolicy="no-referrer">`;
-    const img = avatar.querySelector('img');
-    if (img) {
-      img.onerror = function() {
-        if (this.src !== DEFAULT_AVATAR_LOGO_URL) this.src = DEFAULT_AVATAR_LOGO_URL;
-      };
-    }
+    const img = document.createElement('img');
+    img.className = 'avatar-photo';
+    img.alt = '';
+    img.referrerPolicy = 'no-referrer';
+    img.onerror = function() {
+      if (img.parentNode !== avatar) return;
+      if (img.src !== DEFAULT_AVATAR_LOGO_URL) img.src = DEFAULT_AVATAR_LOGO_URL;
+      else avatar.textContent = Array.from(String(name || '강사').trim())[0] || '강';
+    };
+    avatar.replaceChildren(img);
+    img.src = imgUrl;
   }
 
   function parseLessonType(rawCategory) {
@@ -7604,7 +7614,7 @@
     }).catch(function(error){
       if(id!==desktopPeriodLoadId_ || uid!==currentUser.uid || teacher!==(viewTeacherName||currentUser.name) || year!==currentYear || month0!==currentMonth)return;
       window.portalHoursPeriodProjection={key:periodKey,rows:[],error:true};
-      renderDesktopKpi({pending:true,missingText:'—',missingSub:'두 달 합계를 불러오지 못했습니다.'});
+      renderDesktopKpi({pending:true,readError:true,missingText:'—',missingSub:'두 달 합계를 불러오지 못했습니다.'});
       if(note)note.innerHTML='<strong>'+PortalPeriod.label(year,month0)+'</strong><span role="status">두 달 합계 조회 실패 · 표시된 월별 내역만 확인할 수 있습니다.</span>';
     });
   }
@@ -7673,6 +7683,7 @@
       dashboardKpiMissingRows = detailRows.slice();
       detailRows.sort((a,b) => String(a.dateKey).localeCompare(String(b.dateKey)));
       const detailHtml = `
+        <p>포털의 제출 기록을 집계합니다. 노션 일지 작성 여부와 전화상담 대체 승인은 별도로 확인해 주세요.</p>
         <div class="kpi-detail-summary">
           <div class="kpi-detail-pill">미제출 합계 ${missing}건</div>
           <div class="kpi-detail-pill">강사 ${escapeHtml_(targetTeacher || '-')} 기준</div>
@@ -7700,7 +7711,7 @@
         hours: localStats.total || 0,
         makeupCount: localStats.makeupCount || 0,
         missingText: `${missing}건`,
-        missingSub: `${targetTeacher || '-'} 강사 기준`
+        missingSub: '포털에서 기록한 제출 상태 기준'
       });
     });
   }
@@ -8865,18 +8876,25 @@
     document.getElementById('mobile-gc-sub-text').textContent = sub;
   }
   
-  function openLink(k){
-    if(k==='log' && window.PORTAL_LESSON_LOGS_ENABLED === true && window.openPortalLessonLogs){window.openPortalLessonLogs();return;}
-    if(viewLinks && viewLinks[k]) window.open(viewLinks[k],'_blank');
-    else {
-        if(currentUser.links && currentUser.links[k]) window.open(currentUser.links[k],'_blank');
-        else showToast('링크가 설정되지 않았습니다','warning');
-    }
+  function currentTeacherLink_(key) {
+    const fallback = !viewTeacherName || viewTeacherName === currentUser.name ? currentUser.links?.[key] : '';
+    const value = String(viewLinks?.[key] || fallback || '').trim();
+    try { const link = new URL(value); return link.protocol === 'https:' ? link.href : ''; }
+    catch { return ''; }
   }
 
+  function openLink(k){
+    if(k==='grades'){window.openPortalGradeGuide();return;}
+    if(k==='log' && window.PORTAL_LESSON_LOGS_ENABLED === true && window.openPortalLessonLogs){window.openPortalLessonLogs();return;}
+    const url = currentTeacherLink_(k);
+    if(url) window.open(url,'_blank','noopener,noreferrer');
+    else showToast('조회 중인 강사에게 등록된 링크가 없습니다.','warning');
+  }
+
+  window.hasPortalLegacyLog=()=>!!currentTeacherLink_('log');
   window.openPortalLegacyLog=function(){
-    const url=(viewLinks&&viewLinks.log)||(currentUser.links&&currentUser.links.log);
-    if(url)window.open(url,'_blank','noopener');else showToast('기존 수업일지 링크가 없습니다.','warning');
+    const url=currentTeacherLink_('log');
+    if(url)window.open(url,'_blank','noopener,noreferrer');else showToast('기존 수업일지 링크가 없습니다.','warning');
   };
 
   function updateLoginDateTime() {
@@ -10346,7 +10364,11 @@ window.SeduHubAdapter={
       slmsTeacherMap = r.slmsTeacherMap || {};
       homeroomStudentsData = r.homeroomStudents || [];
       homeroomBootstrapLoaded = Object.prototype.hasOwnProperty.call(r, 'slmsTeacherMap')
-        && Object.prototype.hasOwnProperty.call(r, 'homeroomStudents');
+        && Object.prototype.hasOwnProperty.call(r, 'homeroomStudents')
+        && r.profileSource !== 'firestore-direct';
+      homeroomOpenRequestToken++;
+      homeroomPeriodRows_ = [];
+      homeroomPeriodReadState_ = 'loading';
       homeroomBootstrapPending = false;
       homeroomBootstrapCallbacks = [];
       homeroomActiveTab = 'assigned';
@@ -10396,10 +10418,6 @@ window.SeduHubAdapter={
       }
       
       updateProfileView(r.name); 
-      if(r.common) {
-         const g=r.common.find(i=>i.label.includes('성적')); 
-         if(g && currentUser.links) currentUser.links.grades=g.value; 
-      }
 
       applyStudentAliasBootstrap(r);
       if (r.studentList) mergeStudentMetaList(r.studentList);
@@ -10437,6 +10455,7 @@ window.SeduHubAdapter={
 
   function loadLoginBootstrapData(options) {
     if (!currentUser.name) return;
+    const account = currentUser;
     const opts = options || {};
     const wantsStudentList = opts.includeStudentList === true;
     if (wantsStudentList) studentMetaLoading = true;
@@ -10453,6 +10472,7 @@ window.SeduHubAdapter={
       includeSlms: opts.includeSlms !== false,
       includeHomeroom: opts.includeHomeroom !== false
     }, function(res) {
+      if (currentUser !== account) return;
       if (!res || !res.success) {
         if (wantsStudentList) finishStudentMetaLoad();
         return;
@@ -10460,10 +10480,6 @@ window.SeduHubAdapter={
 
       if (Array.isArray(res.common) && res.common.length) {
         commonInfoData = res.common.slice();
-        const gradeLink = res.common.find(function(item) {
-          return item && item.label && String(item.label).includes('성적');
-        });
-        if (gradeLink && currentUser.links) currentUser.links.grades = gradeLink.value;
       }
 
       applyStudentAliasBootstrap(res);
@@ -10481,6 +10497,7 @@ window.SeduHubAdapter={
         loadNotices();
       }
     }, function() {
+      if (currentUser !== account) return;
       if (wantsStudentList) finishStudentMetaLoad();
       if (document.getElementById('notice-area')) loadNotices();
     });
@@ -11404,7 +11421,8 @@ window.SeduHubAdapter={
   }
 
   function applyHomeroomBootstrapResult_(res) {
-    if (!res || res.success !== true) return false;
+    if (!res || res.success !== true || !Array.isArray(res.homeroomStudents) ||
+        !res.slmsTeacherMap || typeof res.slmsTeacherMap !== 'object') return false;
     applyStudentAliasBootstrap(res);
     if (Array.isArray(res.studentList)) mergeStudentMetaList(res.studentList);
     if (res.slmsTeacherMap && typeof res.slmsTeacherMap === 'object') slmsTeacherMap = res.slmsTeacherMap;
@@ -11432,11 +11450,13 @@ window.SeduHubAdapter={
     homeroomBootstrapCallbacks.push(callback);
     if (homeroomBootstrapPending) return;
     homeroomBootstrapPending = true;
-
+    const account = currentUser;
+    // An earlier request must not settle a new account or retry's callback queue.
+    const pending = homeroomBootstrapCallbacks;
     let settled = false;
     let timeoutId = null;
     const settle = function(result) {
-      if (settled) return;
+      if (settled || account !== currentUser || pending !== homeroomBootstrapCallbacks) return;
       settled = true;
       if (timeoutId) clearTimeout(timeoutId);
       homeroomBootstrapPending = false;
@@ -11459,12 +11479,8 @@ window.SeduHubAdapter={
       includeSlms: true,
       includeHomeroom: true
     }, function(res) {
+      if (account !== currentUser || settled || pending !== homeroomBootstrapCallbacks) return;
       const success = applyHomeroomBootstrapResult_(res);
-      if (settled) {
-        const modal = document.getElementById('homeroom-modal');
-        if (success && modal && modal.style.display === 'flex') renderHomeroomDashboard();
-        return;
-      }
       settle({ success: success, response: res || null });
     }, function(err) {
       settle({
@@ -14028,7 +14044,17 @@ window.SeduHubAdapter={
   function escapeJsString_(value) {
     return String(value || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
   }
-  function showToast(m,k){const c=document.getElementById('toast-container'),t=document.createElement('div');t.className='toast-msg';const color=k==='error'?'#ff3b30':'#34c759';const icon=k==='error'?'error':'check_circle';t.innerHTML=`<span class="material-icons-round" style="color:${color}">${icon}</span> <span class="toast-text">${escapeHtml_(m)}</span>`;c.appendChild(t);setTimeout(()=>t.remove(),3000);}
+  function showToast(m,k,key){
+    const c=document.getElementById('toast-container'),t=document.createElement('div');
+    if (key) {
+      for (const toast of Array.from(c.children)) if (toast.dataset.noticeKey === key) toast.remove();
+      t.dataset.noticeKey = key;
+    }
+    const [color,icon]=k==='error'?['#ef4444','error']:k==='warning'?['#f59e0b','warning_amber']:k==='info'?['#2563eb','info']:['#34c759','check_circle'];
+    t.className='toast-msg';t.setAttribute('role',k==='error'?'alert':'status');
+    t.innerHTML=`<span aria-hidden="true" class="material-icons-round" style="color:${color}">${icon}</span> <span class="toast-text">${escapeHtml_(m)}</span>`;
+    c.appendChild(t);setTimeout(()=>t.remove(),k==='warning'||k==='error'?5000:3000);
+  }
   function renderLoadingUi() {
     const overlay=document.getElementById('loading-overlay');
     if(!overlay)return;
@@ -14207,6 +14233,12 @@ window.SeduHubAdapter={
       teacherName: targetTeacher
     };
     const scopeKey = getTeacherDataScopeKey(scopeReq);
+    const scopePrefix = [currentUser.uid,targetTeacher,currentYear,currentMonth,''].join('|');
+    // Clear the last teacher's figures and drill-downs before the next month read resolves.
+    if (!window.portalHoursPeriodProjection?.key?.startsWith(scopePrefix) || window.portalHoursPeriodProjection.error) {
+      window.portalHoursPeriodProjection={key:scopePrefix+(++desktopPeriodLoadId_),rows:[],pending:true};
+      renderDesktopKpi({pending:true,missingText:'—',missingSub:'두 달 조회 중'});
+    }
     const monthKey = toYmdKey(currentYear, currentMonth, 1).slice(0, 7);
     const uploadDays = window.HoursUploadDays;
     uploadDays?.load(monthKey, function() {
@@ -14246,6 +14278,10 @@ window.SeduHubAdapter={
       console.warn('Teacher hours direct read failed', err);
       if (token !== hoursDataLoadToken) return;
       setHoursPanelLoading(false);
+      if (window.portalHoursPeriodProjection?.key?.startsWith(scopePrefix)) {
+        window.portalHoursPeriodProjection={key:scopePrefix+(++desktopPeriodLoadId_),rows:[],error:true};
+        renderDesktopKpi({pending:true,readError:true,missingText:'—',missingSub:'조회 실패'});
+      }
       if (readError) {
         readError.hidden = false;
         document.getElementById('hours-read-error-message').textContent =
@@ -14405,9 +14441,8 @@ window.SeduHubAdapter={
     viewTeacherName = selectedName;
     refreshWeekTimetableTeacher();
     if (window.refreshHoursHistory) window.refreshHoursHistory();
-    if (window.refreshPortalHomeData) window.refreshPortalHomeData(true);
     const picked = teacherList.find(t => t.name === selectedName);
-    if (picked && picked.links) viewLinks = picked.links;
+    viewLinks = picked?.links || (selectedName===currentUser.name ? currentUser.links : {}) || {};
     monthlyData = [];
     signedDateMap = {};
     selectedDay = null;
@@ -14417,7 +14452,10 @@ window.SeduHubAdapter={
     updateAdminPickerLabel(viewTeacherName);
     refreshHoursTeacherSearchUi();
     updateProfileView(viewTeacherName);
-    showToast(`${viewTeacherName} 선생님 데이터로 전환됩니다.`);
+    window.refreshPortalJournalTeacher?.();
+    const homeroomOpen = document.getElementById('homeroom-modal')?.style.display === 'flex';
+    if (homeroomOpen) openHomeroomModal();
+    showToast(`${viewTeacherName} 선생님 데이터를 조회합니다.`, 'info', 'teacher-view');
     if (document.getElementById('hours-modal') && document.getElementById('hours-modal').style.display === 'flex') {
       showLoading(true, {
         text: '강사 시수 불러오는 중',
@@ -14429,7 +14467,7 @@ window.SeduHubAdapter={
       title: '강사 데이터 전환 중',
       desc: `${viewTeacherName} 선생님의 시수와 동의 상태를 불러오고 있습니다.`,
       onDone: function() {
-        showLoading(false);
+        if (!homeroomOpen) showLoading(false);
       }
     });
     loadTeacherHoursIssueReports({ render: true });
@@ -14437,7 +14475,7 @@ window.SeduHubAdapter={
   function updateProfileView(name) {
     document.getElementById('user-name-disp').innerText = name;
     document.getElementById('user-subject-disp').innerText = (currentUser.staffReadOnly ? "실무자 · 출결 업로드 가능" : isAdminMode ? "관리자 모드" : "강사") + (name === currentUser.name ? "" : " (조회중)");
-    let profileImage = currentUser.profileImage || '';
+    let profileImage = name === currentUser.name ? currentUser.profileImage || '' : '';
     if (isAdminMode && Array.isArray(teacherList) && name) {
       const picked = teacherList.find(t => String((t && t.name) || '') === String(name));
       if (picked && picked.profileImage) profileImage = picked.profileImage;
@@ -14914,11 +14952,7 @@ window.SeduHubAdapter={
       rerenderSelectedHoursDetail();
       setHoursPanelLoading(false);
     });
-    if (document.getElementById('homeroom-modal') && document.getElementById('homeroom-modal').style.display === 'flex') {
-      homeroomYear = currentYear;
-      homeroomMonth = currentMonth;
-      renderHomeroomDashboard();
-    }
+    // The homeroom view owns its period and reloads on a teacher change.
   }
 
   function isPrimaryAdminOpsUser() {
@@ -15282,14 +15316,38 @@ window.SeduHubAdapter={
     };
   }
 
+  function homeroomAccountKey_(raw) {
+    const id=String(raw || '').trim();
+    // Only normalize phone numbers. Firebase UIDs and other keys must match in full.
+    return /^01[016789][ -]?\d{3,4}[ -]?\d{4}$/.test(id) ? id.replace(/[ -]/g,'') : id;
+  }
+
+  function homeroomInstructorKeys_(teacher,teacherId,isOwnTeacherView) {
+    const directory=Array.isArray(teacherList)?teacherList:[];
+    const candidates=directory.filter(t=>normalizeTeacherName(t?.name||'')===teacher);
+    const picked=candidates.length===1?candidates[0]:null;
+    if (!isOwnTeacherView && candidates.length>1) return new Set();
+    const values=[teacherId];
+    if (isOwnTeacherView) values.push(currentUser.uid,currentUser.teacherId,currentUser.phone);
+    if (picked) values.push(picked.uid,picked.teacherId,picked.phone);
+    const keys=new Set(values.map(homeroomAccountKey_).filter(Boolean));
+    // An ambiguous directory entry must never select a different teacher.
+    for (const other of directory) {
+      if (!other || other===picked || (isOwnTeacherView && other.uid===currentUser.uid)) continue;
+      for (const key of [other.uid,other.teacherId,other.phone]) keys.delete(homeroomAccountKey_(key));
+    }
+    return keys;
+  }
+
   function buildAssignedHomeroomState() {
     const teacher = getHomeroomTargetTeacher();
     const teacherProfile = getHomeroomTargetTeacherProfile();
     const isOwnTeacherView = normalizeTeacherName(teacher) === normalizeTeacherName(currentUser.name || '');
     const teacherId = String((teacherProfile && teacherProfile.teacherId) || (isOwnTeacherView ? currentUser.teacherId : '') || '');
+    const instructorKeys = homeroomInstructorKeys_(teacher,teacherId,isOwnTeacherView);
     const rows = (homeroomStudentsData || []).filter(item => {
-      if (teacherId) return String(item.instructorId || '') === teacherId;
-      return normalizeTeacherName(item.instructorName || '') === teacher;
+      const id = homeroomAccountKey_(item.instructorId);
+      return !!id && instructorKeys.has(id);
     }).sort((a, b) => {
       const updated = String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''), 'ko');
       if (updated !== 0) return updated;
@@ -15316,12 +15374,13 @@ window.SeduHubAdapter={
       }) || {};
       if (!studentMap[key]) {
         studentMap[key] = {
+          key,
           studentId: canonicalStudentId || studentId || '-',
           canonicalStudentId: canonicalStudentId || '',
           aliasStudentIds: canonicalStudentId ? getStudentIdAliases(canonicalStudentId) : [],
           student: studentName || '-',
-          school: meta.school || '',
-          grade: meta.grade || '',
+          school: item.school || meta.school || '',
+          grade: item.grade || meta.grade || '',
           subjects: {},
           assignmentRows: [],
           latestUpdatedAt: '',
@@ -15350,12 +15409,15 @@ window.SeduHubAdapter={
       subjectSet[subject] = true;
     });
 
-    const students = Object.values(studentMap).map(student => {
+    const assignedStudents = Object.values(studentMap);
+    const studentNameCounts = new Map();
+    assignedStudents.forEach(({student}) => studentNameCounts.set(student, (studentNameCounts.get(student) || 0) + 1));
+    const students = assignedStudents.map(student => {
       student.subjectList = Object.keys(student.subjects).sort((a, b) => a.localeCompare(b, 'ko'));
       student.assignmentRows.sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''), 'ko'));
       student.assignmentCount = student.assignmentRows.length;
       student.latestRow = student.assignmentRows[0] || null;
-      student.weeklySchedule = buildAssignedWeeklySchedule(student.student, teacher);
+      student.weeklySchedule = buildAssignedWeeklySchedule(student, teacher, studentNameCounts.get(student.student) === 1);
       student.weeklySummary = summarizeAssignedWeeklySchedule(student.weeklySchedule);
       return student;
     }).sort((a, b) => {
@@ -15367,6 +15429,7 @@ window.SeduHubAdapter={
       teacher: teacher,
       teacherProfile: teacherProfile,
       teacherId: teacherId,
+      teacherLinked: instructorKeys.size>0,
       rows: rows,
       students: students,
       summary: {
@@ -15379,16 +15442,24 @@ window.SeduHubAdapter={
   }
 
   function openHomeroomModal() {
-    homeroomYear = currentYear;
-    homeroomMonth = currentMonth;
+    const preserve = document.getElementById('homeroom-modal')?.style.display === 'flex';
+    if (!preserve) {
+      homeroomYear = currentYear;
+      homeroomMonth = currentMonth;
+      homeroomActiveTab = 'assigned';
+    }
     homeroomSearch = '';
-    homeroomActiveTab = 'assigned';
     homeroomSelectedStudent = '';
     homeroomSelectedAssignedStudent = '';
     homeroomPeriodRows_=[];
     homeroomPeriodReadState_='loading';
     const input = document.getElementById('hrm-search-input');
     if (input) input.value = '';
+    if (preserve) {
+      for (const id of ['hrm-summary','hrm-student-list','hrm-detail']) {
+        const el = document.getElementById(id); if (el) el.textContent = '';
+      }
+    }
     showLoading(true, {
       text: '담임 업무를 여는 중입니다',
       subtext: '담임 학생과 참여 시간표를 불러오고 있습니다.',
@@ -15476,7 +15547,14 @@ window.SeduHubAdapter={
   }
 
   function openHomeroomCounselForm() {
-    window.open('https://joo.is/sedu-t', '_blank');
+    window.open('https://joo.is/sedu-t', '_blank', 'noopener,noreferrer');
+  }
+
+  function getHomeroomLinksHtml_() {
+    const personal = currentTeacherLink_('task');
+    const lms = 'https://sedubanpo.github.io/sso/workspace/?app=lms';
+    const link = (url, label) => `<a class="hrm-outline-btn" target="_blank" rel="noopener noreferrer" href="${escapeHtml_(url)}">${label} ↗</a>`;
+    return link(lms, '에스LMS 열기') + (personal && personal !== lms ? link(personal, '강사 업무 링크') : '');
   }
 
   function getHomeroomManualHtml() {
@@ -15484,7 +15562,7 @@ window.SeduHubAdapter={
       {
         step: 'STEP 1',
         title: '담임 학생 먼저 확인',
-        copy: '담임 학생 탭은 S-LMS HomeroomStudents 기준입니다.\n학생 이름, 학교/학년, 배정 과목, 최근 수정일시를 먼저 확인해 주세요.'
+        copy: '담임 학생 탭에는 에스LMS에 배정된 학생이 표시됩니다.\n학생 이름, 학교/학년, 배정 과목, 최근 수정일시를 먼저 확인해 주세요.'
       },
       {
         step: 'STEP 2',
@@ -15527,12 +15605,19 @@ window.SeduHubAdapter={
     `;
   }
 
-  function buildAssignedWeeklySchedule(studentName, teacherName) {
-    const cleanNameKey = cleanStudentName(studentName || '');
+  function buildAssignedWeeklySchedule(student, teacherName, uniqueName = true) {
+    const cleanNameKey = cleanStudentName(student.student || '');
     const teacherKey = normalizeTeacherName(teacherName || '');
-    const monthRows = (allTeacherData || []).filter(item => {
+    const monthRows = (homeroomPeriodRows_ || []).filter(item => {
       if (!item || Number(item.year) !== homeroomYear || Number(item.month) !== homeroomMonth) return false;
-      if (cleanStudentName(item.student || '') !== cleanNameKey) return false;
+      const id=resolveCanonicalStudentId(item.canonicalStudentId || item.studentId || item.student_id || '');
+      if (student.canonicalStudentId && id) {
+        if (student.canonicalStudentId!==id) return false;
+      } else {
+        if (!uniqueName || cleanStudentName(item.student || '') !== cleanNameKey) return false;
+        if (student.school && item.school && student.school!==item.school) return false;
+        if (student.grade && item.grade && String(student.grade)!==String(item.grade)) return false;
+      }
       if (teacherKey && normalizeTeacherName(item.teacher || '') !== teacherKey) return false;
       return getCalculatedHours(item) > 0;
     });
@@ -15624,7 +15709,8 @@ window.SeduHubAdapter={
   }
 
   function getAssignedWeeklyScheduleHtml(student, state) {
-    const weeks = Array.isArray(student.weeklySchedule) ? student.weeklySchedule : buildAssignedWeeklySchedule(student.student, state.teacher);
+    if (homeroomPeriodReadState_!=='ready') return '<div class="hrm-week-empty" role="status">'+(homeroomPeriodReadState_==='loading'?'참여 시간표를 불러오는 중입니다.':'참여 시간표를 불러오지 못했습니다. 담임 정보 다시 불러오기를 눌러 주세요.')+'</div>';
+    const weeks = Array.isArray(student.weeklySchedule) ? student.weeklySchedule : buildAssignedWeeklySchedule(student, state.teacher);
     const summary = student.weeklySummary || summarizeAssignedWeeklySchedule(weeks);
     const weekHtml = weeks.length ? weeks.map(weekEntry => {
       const visibleDays = (weekEntry.days || []).filter(function(dayEntry) {
@@ -15676,7 +15762,7 @@ window.SeduHubAdapter={
 
     return `
       <div class="hrm-section hrm-schedule-section">
-        <div class="hrm-section-title">주차별 참여 시간표</div>
+        <div class="hrm-section-title">${homeroomYear}년 ${homeroomMonth+1}월 주차별 참여 시간표</div>
         <div class="hrm-manual-sub" style="margin-bottom:10px;">이 학생이 현재 조회 강사 수업에 참여한 요일과 시간, 수업 유형을 주간 보드 형식으로 정리해 표시합니다.</div>
         ${weeks.length ? `
           <div class="hrm-week-overview">
@@ -15706,7 +15792,9 @@ window.SeduHubAdapter={
   function selectHomeroomStudent(name) {
     if (homeroomActiveTab === 'assigned') homeroomSelectedAssignedStudent = String(name || '');
     else homeroomSelectedStudent = String(name || '');
+    const restoreFocus = document.activeElement?.matches('#hrm-student-list [data-student-key]');
     renderHomeroomDashboard();
+    if (restoreFocus) document.querySelector('#hrm-student-list [data-student-key].active')?.focus({preventScroll:true});
   }
 
   function renderHomeroomDashboard() {
@@ -15748,15 +15836,15 @@ window.SeduHubAdapter={
 
     const q = homeroomSearch.replace(/\s+/g, '').toLowerCase();
     const filtered = !q ? state.students : state.students.filter(student => student.student.replace(/\s+/g, '').toLowerCase().indexOf(q) > -1);
-    if (!homeroomSelectedStudent || !filtered.find(student => student.student === homeroomSelectedStudent)) {
-      homeroomSelectedStudent = filtered.length ? filtered[0].student : '';
+    if (!homeroomSelectedStudent || !filtered.find(student => student.key === homeroomSelectedStudent)) {
+      homeroomSelectedStudent = filtered.length ? filtered[0].key : '';
     }
 
     listEl.innerHTML = filtered.length ? filtered.map(student => {
-      const active = student.student === homeroomSelectedStudent ? 'active' : '';
-      const safeName = JSON.stringify(student.student);
+      const active = student.key === homeroomSelectedStudent ? 'active' : '';
+      const safeKey = escapeHtml_(student.key);
       const latest = student.latestRow ? `${student.latestRow.dateKey} · ${student.latestRow.status || '-'}` : '최근 수업 기록 없음';
-      return `<div class="hrm-student-card ${active}" onclick='selectHomeroomStudent(${safeName})'>
+      return `<div class="hrm-student-card ${active}" data-student-key="${safeKey}" role="button" tabindex="0" aria-pressed="${!!active}" onclick="selectHomeroomStudent(this.dataset.studentKey)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
         <div class="hrm-student-head">
           <div>
             <div class="hrm-student-name">${renderPortalStudentName_(student.student, student)}</div>
@@ -15773,11 +15861,11 @@ window.SeduHubAdapter={
         </div>
         <div class="hrm-detail-note">${escapeHtml_(latest)}</div>
       </div>`;
-    }).join('') : '<div class="hrm-empty">해당 조건에 맞는 학생이 없습니다.</div>';
+    }).join('') : '<div class="hrm-empty" role="status">'+(q?'검색과 일치하는 수업 학생이 없습니다.':'선택한 두 달에 수업을 들은 학생이 없습니다.')+'</div>';
 
-    const selected = filtered.find(student => student.student === homeroomSelectedStudent);
+    const selected = filtered.find(student => student.key === homeroomSelectedStudent);
     if (!selected) {
-      detailEl.innerHTML = '<div class="hrm-empty">담임 학생 데이터가 없습니다. 현재는 선택 2개월에 수업 기록이 있는 학생을 담임 업무 대상으로 표시합니다.</div>';
+      detailEl.textContent = '';
       return;
     }
     renderHomeroomDetail(state, selected);
@@ -15789,9 +15877,13 @@ window.SeduHubAdapter={
     const detailEl = document.getElementById('hrm-detail');
     if (!summaryEl || !listEl || !detailEl) return;
 
+    if (!homeroomBootstrapLoaded) {
+      summaryEl.textContent='';detailEl.textContent='';
+      listEl.innerHTML='<div class="hrm-empty" role="alert">담임 배정 명단을 불러오지 못했습니다.<br><button type="button" class="hrm-outline-btn" onclick="refreshHomeroomData()">다시 불러오기</button></div>';
+      return;
+    }
     const state = buildAssignedHomeroomState();
     const isMobile = isHomeroomMobileLayout();
-    const teacherIdText = state.teacherId || '미연결';
     summaryEl.innerHTML = isMobile ? `
       <div class="hrm-mobile-strip">
         <div class="hrm-mobile-chip">
@@ -15807,23 +15899,23 @@ window.SeduHubAdapter={
       </div>
     ` : `
       <div class="hrm-summary-card"><div class="hrm-summary-label">조회 강사</div><div class="hrm-summary-value" style="font-size:20px;">${escapeHtml_(state.teacher || '-')}</div><div class="hrm-summary-sub">현재 조회 강사 기준</div></div>
-      <div class="hrm-summary-card"><div class="hrm-summary-label">S-LMS 강사ID</div><div class="hrm-summary-value" style="font-size:18px;">${escapeHtml_(teacherIdText)}</div><div class="hrm-summary-sub">HomeroomStudents 매칭 기준</div></div>
+      <div class="hrm-summary-card"><div class="hrm-summary-label">담임 배정</div><div class="hrm-summary-value">${state.summary.assignmentCount}건</div><div class="hrm-summary-sub">학생별 과목 배정 합계</div></div>
       <div class="hrm-summary-card"><div class="hrm-summary-label">담임 학생</div><div class="hrm-summary-value">${state.summary.studentCount}</div><div class="hrm-summary-sub">S-LMS 담임 배정 기준</div></div>
       <div class="hrm-summary-card"><div class="hrm-summary-label">배정 과목</div><div class="hrm-summary-value">${state.summary.subjectCount}</div><div class="hrm-summary-sub">${escapeHtml_(state.summary.latestUpdatedAt || '수정일시 없음')}</div></div>
     `;
 
     const q = homeroomSearch.replace(/\s+/g, '').toLowerCase();
     const filtered = !q ? state.students : state.students.filter(student => student.student.replace(/\s+/g, '').toLowerCase().indexOf(q) > -1);
-    if (!homeroomSelectedAssignedStudent || !filtered.find(student => student.student === homeroomSelectedAssignedStudent)) {
-      homeroomSelectedAssignedStudent = filtered.length ? filtered[0].student : '';
+    if (!homeroomSelectedAssignedStudent || !filtered.find(student => student.key === homeroomSelectedAssignedStudent)) {
+      homeroomSelectedAssignedStudent = filtered.length ? filtered[0].key : '';
     }
 
     listEl.innerHTML = filtered.length ? filtered.map(student => {
-      const active = student.student === homeroomSelectedAssignedStudent ? 'active' : '';
-      const safeName = JSON.stringify(student.student);
+      const active = student.key === homeroomSelectedAssignedStudent ? 'active' : '';
+      const safeKey = escapeHtml_(student.key);
       const latestText = student.latestUpdatedAt ? `최근 수정 ${student.latestUpdatedAt}` : '수정일시 없음';
       const summary = student.weeklySummary || { weekCount: 0, dayPreview: '참여 요일 없음', slotPreview: '참여 시간 없음' };
-      return `<div class="hrm-student-card ${active}" onclick='selectHomeroomStudent(${safeName})'>
+      return `<div class="hrm-student-card ${active}" data-student-key="${safeKey}" role="button" tabindex="0" aria-pressed="${!!active}" onclick="selectHomeroomStudent(this.dataset.studentKey)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
         <div class="hrm-student-head">
           <div>
             <div class="hrm-student-name">${renderPortalStudentName_(student.student, student)}</div>
@@ -15832,23 +15924,21 @@ window.SeduHubAdapter={
           <span class="hrm-pill info">배정 ${student.assignmentCount}</span>
         </div>
         <div class="hrm-subject-row">${student.subjectList.map(subject => `<span class="hrm-subject-pill">${renderPortalSubject_(subject)}</span>`).join('')}</div>
-        <div class="hrm-list-meta">
+        ${homeroomPeriodReadState_ === 'ready' ? `<div class="hrm-list-meta">
           <span class="hrm-inline-pill">참여 ${summary.weekCount}주차</span>
           <span class="hrm-inline-pill soft">${escapeHtml_(summary.dayPreview)}</span>
         </div>
         <div class="hrm-brief-box">
           <div class="hrm-brief-kicker">대표 시간</div>
           <div class="hrm-brief-copy">${escapeHtml_(summary.slotPreview)}</div>
-        </div>
+        </div>` : '<div class="hrm-detail-note">'+(homeroomPeriodReadState_==='loading'?'시간표 조회 중':'시간표 조회 실패')+'</div>'}
         <div class="hrm-detail-note">${escapeHtml_(latestText)}</div>
       </div>`;
-    }).join('') : '<div class="hrm-empty">선택한 강사의 S-LMS 담임 배정 학생이 없습니다.</div>';
+    }).join('') : '<div class="hrm-empty" role="status">'+(!state.teacherLinked?'담임 계정을 확인할 수 없습니다. 데스크에 강사 연결을 요청해 주세요.':q?'검색과 일치하는 담임 학생이 없습니다.':'현재 배정된 담임 학생이 없습니다.')+'</div>';
 
-    const selected = filtered.find(student => student.student === homeroomSelectedAssignedStudent);
+    const selected = filtered.find(student => student.key === homeroomSelectedAssignedStudent);
     if (!selected) {
-      detailEl.innerHTML = state.teacherId
-        ? '<div class="hrm-empty">HomeroomStudents 기준 담임 학생이 없습니다.</div>'
-        : '<div class="hrm-empty">현재 조회 강사를 S-LMS Teachers와 연결하지 못했습니다. 강사ID 또는 강사명을 확인해 주세요.</div>';
+      detailEl.textContent = '';
       return;
     }
     renderAssignedHomeroomDetail(state, selected);
@@ -15872,7 +15962,7 @@ window.SeduHubAdapter={
       </div>`;
     }).join('') : '<div class="hrm-empty">최근 수업 기록이 없습니다.</div>';
     const notesHtml = notes.length ? notes.map(note => `${note.dateKey} · ${note.status}\n${note.text}`).join('\n\n') : '포털 내 비고 기준 최근 메모가 없습니다.\n에스LMS 상담 내용 연동 전까지는 현재 화면에서 최근 비고를 우선 확인할 수 있습니다.';
-    const lmsBtn = (viewLinks && viewLinks.task) ? `<button class="hrm-outline-btn" onclick="openLink('task')">에스LMS 열기</button>` : '';
+    const lmsBtn = getHomeroomLinksHtml_();
     detailEl.innerHTML = `
       <div class="hrm-detail-head">
         <div>
@@ -15910,7 +16000,7 @@ window.SeduHubAdapter={
     const isMobile = isHomeroomMobileLayout();
     const manualHtml = getHomeroomManualHtml();
     const scheduleHtml = getAssignedWeeklyScheduleHtml(student, state);
-    const lmsBtn = (viewLinks && viewLinks.task) ? `<button class="hrm-outline-btn" onclick="openLink('task')">에스LMS 열기</button>` : '';
+    const lmsBtn = getHomeroomLinksHtml_();
     const detailMetaHtml = isMobile ? `
       <div class="hrm-mobile-strip">
         <div class="hrm-mobile-chip">
@@ -16103,7 +16193,7 @@ window.SeduHubAdapter={
     loadTeacherHoursIssueReports({ render: true });
   }
 
-  function openHoursModal(){ 
+  function openHoursModal(onLoaded, forceRefresh = false){
     window.HoursStatsPage?.close(false);
     document.getElementById('missing-hours-entry').hidden = !currentUser?.uid || isAdminMode;
     if (window.resetHoursHistory) window.resetHoursHistory();
@@ -16113,7 +16203,9 @@ window.SeduHubAdapter={
     refreshHoursTeacherSearchUi();
     loadHoursDashboardData({
       title: '강사 시수 불러오는 중',
-      desc: '선택한 강사의 이번 달 수업 데이터와 서명 상태를 확인하고 있습니다.'
+      desc: '선택한 강사의 이번 달 수업 데이터와 서명 상태를 확인하고 있습니다.',
+      forceRefresh: forceRefresh === true,
+      onDone: typeof onLoaded === 'function' ? onLoaded : undefined
     });
     loadTeacherHoursIssueReports({ render: true });
   }
@@ -20195,7 +20287,10 @@ window.SeduHubAdapter={
     const start = getMonday(currentWeekStart);
     if (range) range.innerText = formatWeekRange(start);
     if (teacherMeta) teacherMeta.innerHTML = getWeekTimetableTeacherMetaHtml([]);
-    if (metaEl) metaEl.innerHTML = '<span class="loading-dots">주간 수업 자료를 준비하고 있습니다</span>';
+    if (metaEl) {
+      metaEl.classList?.remove('tt-show-meta');
+      metaEl.innerHTML = '<span class="loading-dots">주간 수업 자료를 준비하고 있습니다</span>';
+    }
     if (grid) {
       grid.innerHTML = `<div class="tt-loading">
         <div class="tt-loading-card">
@@ -20228,19 +20323,28 @@ window.SeduHubAdapter={
     }
     const token = ++weekTimetableLoadToken;
     const startedAt = performance.now();
-    const cachedGroups = forceRefresh ? [] : requests.map(getWeekTimetableCachedRows).filter(Array.isArray);
-    const missing = forceRefresh ? requests.slice() : requests.filter(function(req) { return !Array.isArray(getWeekTimetableCachedRows(req)); });
-    if (cachedGroups.length) {
-      weekTimetableData = mergeWeekTimetableRows(cachedGroups);
-      document.body.dataset.teacherTimetableLoadSource = missing.length ? 'memory-cache-refreshing' : 'memory-cache';
-      renderWeekTimetable();
-    } else {
-      renderWeekTimetableLoading();
+    const cachedGroups = [], missing = [];
+    const status = document.getElementById('tt-copy-status');
+    if (status) {status.textContent = '';status.copyRequest=null;}
+    timetableSelectedStudent = '';
+    for (const request of requests) {
+      const rows = forceRefresh ? null : getWeekTimetableCachedRows(request);
+      if (Array.isArray(rows)) cachedGroups.push(rows);
+      else missing.push(request);
     }
     if (!missing.length) {
+      weekTimetableData = mergeWeekTimetableRows(cachedGroups);
+      document.body.dataset.teacherTimetableLoadSource = 'memory-cache';
       document.body.dataset.teacherTimetableLoadMs = String(Math.round(performance.now() - startedAt));
+      renderWeekTimetable();
       return;
     }
+    // A partial month is not an empty day. Only render or export a complete week.
+    weekTimetableData = [];
+    document.body.dataset.teacherTimetableLoadSource = 'loading';
+    const copy = document.getElementById('tt-copy-button');
+    if (copy) copy.disabled = true;
+    renderWeekTimetableLoading();
     Promise.all(missing.map(function(req) {
       return fetchWeekTimetableMonthDirect(Object.assign({}, req, { forceRefresh: forceRefresh === true }));
     })).then(function(fetchedGroups) {
@@ -20260,12 +20364,11 @@ window.SeduHubAdapter={
     }).catch(function(error) {
       if (token !== weekTimetableLoadToken) return;
       console.error('[주간 시간표] 조회 실패', error);
-      if (!cachedGroups.length) {
-        weekTimetableData = [];
-        const grid = document.getElementById('tt-grid');
-        if (grid) grid.innerHTML = '<div class="empty-state" role="alert">주간 시간표를 불러오지 못했습니다. <button type="button" onclick="loadWeekTimetableData(true)">다시 시도</button></div>';
-      }
-      showToast(cachedGroups.length ? '최신 시간표 조회에 실패했습니다. 이전 조회 내용을 표시합니다.' : '주간 시간표 조회에 실패했습니다. 다시 시도해 주세요.', 'error');
+      weekTimetableData = [];
+      document.body.dataset.teacherTimetableLoadSource = 'error';
+      const grid = document.getElementById('tt-grid'), meta = document.getElementById('tt-selected-meta');
+      if (meta) meta.textContent = '주간 시간표 조회 실패';
+      if (grid) grid.innerHTML = '<div class="empty-state" role="alert">한 주의 수업을 모두 불러오지 못했습니다. <button type="button" onclick="loadWeekTimetableData(true)">다시 시도</button></div>';
     });
   }
 
@@ -20274,7 +20377,7 @@ window.SeduHubAdapter={
     endDate.setDate(startDate.getDate() + 6);
     const left = `${startDate.getMonth() + 1}/${startDate.getDate()}`;
     const right = `${endDate.getMonth() + 1}/${endDate.getDate()}`;
-    return `${startDate.getFullYear()}. ${left} - ${right}`;
+    return `${startDate.getFullYear()}. ${left} - ${endDate.getFullYear()!==startDate.getFullYear()?endDate.getFullYear()+'. ':''}${right}`;
   }
 
   function parseFlexibleTimeToMinutes(raw) {
@@ -20380,8 +20483,9 @@ window.SeduHubAdapter={
       ? teacherList.find(t => normalizeTeacherName(t && t.name) === normalizeTeacherName(targetTeacher))
       : null;
     const weekSubjects = Array.from(new Set((weekData || []).map(item => getTcsSubjectGroup(item.category || item.className || '')).filter(Boolean)));
-    const profileSubject = picked && picked.subject ? getTeacherPrimarySubject(picked.subject) : '';
-    const subjectText = weekSubjects.length ? weekSubjects.slice(0, 3).join('/') : (profileSubject || '과목');
+    const profileSubject = getTeacherPrimarySubject(picked?.subject || (targetTeacher === normalizeTeacherName(currentUser.name) ? currentUser.subject : '') || '');
+    const subjectText = weekSubjects.length && !(weekSubjects.length === 1 && weekSubjects[0] === '기타' && profileSubject)
+      ? weekSubjects.slice(0, 3).join('/') : (profileSubject || '과목');
     const teacherText = targetTeacher ? `${targetTeacher}T` : '강사 선택';
     return `${renderPortalTeacher_(teacherText, profileSubject)}<span class="subject">${renderPortalSubject_(subjectText)}</span>`;
   }
@@ -20494,15 +20598,24 @@ window.SeduHubAdapter={
 
   async function copyWeekTimetable() {
     const status=document.getElementById('tt-copy-status');
+    if (document.getElementById('tt-copy-button')?.disabled) return;
+    const copyScope = document.getElementById('tt-copy-day');
+    const dayChoice = copyScope?.value || 'all', label = copyScope?.selectedOptions?.[0]?.textContent || '전체 주간';
+    const request = Symbol();
+    status.copyRequest = request;
+    const stillHere=()=>status.copyRequest===request;
     status.textContent='이미지를 준비하고 있습니다';
     try {
       if(!navigator.clipboard?.write || typeof ClipboardItem==='undefined')throw Error('이미지 복사를 지원하지 않는 브라우저입니다');
-      await navigator.clipboard.write([new ClipboardItem({'image/png':getWeekTimetableImageBlob(document.getElementById('tt-copy-day')?.value || 'all')})]);
-      status.textContent=(document.getElementById('tt-copy-day')?.selectedOptions?.[0]?.textContent || '전체 주간')+' 이미지를 복사했습니다';
-    } catch (_) {status.textContent='이미지 복사를 하지 못했습니다. 클립보드 권한을 확인해 주세요.';}
+      await navigator.clipboard.write([new ClipboardItem({'image/png':getWeekTimetableImageBlob(dayChoice)})]);
+      if (stillHere()) status.textContent=label+' 이미지를 복사했습니다';
+    } catch (_) {if (stillHere()) status.textContent='이미지 복사를 하지 못했습니다. 클립보드 권한을 확인해 주세요.';}
   }
 
   function renderWeekTimetable() {
+    if (['loading','error'].includes(document.body.dataset.teacherTimetableLoadSource)) return;
+    const copy=document.getElementById('tt-copy-button');
+    if (copy) copy.disabled=false;
     const grid = document.getElementById('tt-grid');
     const range = document.getElementById('week-range-text');
     const metaEl = document.getElementById('tt-selected-meta');
@@ -20515,11 +20628,21 @@ window.SeduHubAdapter={
 
     const targetTeacher = (viewTeacherName || currentUser.name || '').replace(/\s*T$/, '').trim();
     const weekData = getWeekTimetableVisibleRows();
+    const filtering = !!document.getElementById('tt-search')?.value.trim();
+    if (timetableSelectedStudent && !weekData.some(item=>item.student===timetableSelectedStudent)) timetableSelectedStudent='';
     const selectedFallback = timetableSelectedStudent
       ? (weekData.find(item => String(item.student || '').trim() === timetableSelectedStudent) || null)
       : null;
     if (metaEl) metaEl.innerHTML = timetableSelectedStudent ? renderPortalStudentName_(timetableSelectedStudent, selectedFallback) + escapeHtml_(getTimetableStudentMetaText(timetableSelectedStudent, selectedFallback).slice(timetableSelectedStudent.length)) : '참여 통계는 출석 확인 기준 · 결석·취소·미확인은 별도 표시합니다.';
     if (teacherMeta) teacherMeta.innerHTML = getWeekTimetableTeacherMetaHtml(weekData);
+    if (metaEl) {
+      metaEl.classList.toggle('tt-show-meta', filtering || !!timetableSelectedStudent);
+      if (filtering) metaEl.textContent = '검색 결과 ' + weekData.length + '건 · 이미지에는 선택한 기간의 모든 학생이 표시됩니다.';
+    }
+    if (filtering && !weekData.length) {
+      grid.innerHTML='<div class="empty-state" role="status">검색과 일치하는 수업이 없습니다. <button type="button" onclick="clearWeekTimetableSearch()">검색 지우기</button></div>';
+      return;
+    }
 
     const validRanges = weekData.map(item => {
       const sMin = parseFlexibleTimeToMinutes(item.start);
@@ -20551,7 +20674,7 @@ window.SeduHubAdapter={
     html+='<th class="tt-time-head">시간</th>';
     dayRows.forEach((rows,i)=>{
       const d=new Date(start);d.setDate(start.getDate()+i);
-      html+=`<th scope="col" class="tt-head ${!rows.length?'tt-day-off':''} ${i===5?'tt-saturday':i===6?'tt-sunday':''}"><div class="tt-day-date"><span class="tt-head-day">${dayNames[i]}</span><span class="tt-head-date">${d.getMonth()+1}/${d.getDate()}</span>${renderTimetableDaySummary(rows)}</div>${!rows.length?'<span class="tt-head-count">수업 없음</span>':''}</th>`;
+      html+=`<th scope="col" class="tt-head ${!rows.length?'tt-day-off':''} ${i===5?'tt-saturday':i===6?'tt-sunday':''}"><div class="tt-day-date"><span class="tt-head-day">${dayNames[i]}</span><span class="tt-head-date">${d.getMonth()+1}/${d.getDate()}</span>${renderTimetableDaySummary(rows)}</div>${!rows.length?'<span class="tt-head-count">'+(filtering?'결과 없음':'수업 없음')+'</span>':''}</th>`;
     });
     html += '</tr></thead><tbody>';
 
@@ -20576,7 +20699,13 @@ window.SeduHubAdapter={
 
     html += '</tbody></table>';
     grid.innerHTML = html;
-    if (window.renderPortalMobileWeek) window.renderPortalMobileWeek(grid, weekData, start);
+    if (window.renderPortalMobileWeek) window.renderPortalMobileWeek(grid, weekData, start, filtering);
+  }
+
+  function clearWeekTimetableSearch(){
+    const search=document.getElementById('tt-search');
+    if (search) { search.value=''; search.focus(); }
+    renderWeekTimetable();
   }
 
   let reviewYear = new Date().getFullYear();
@@ -27818,20 +27947,20 @@ window.SeduHubAdapter={
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <link rel="stylesheet" href="hours-history.css?v=533">
 <script src="hours-history.js?v=533"></script>
-<link rel="stylesheet" href="portal-home.css?v=582">
+<link rel="stylesheet" href="portal-home.css?v=583">
 <link rel="stylesheet" href="hours-desktop.css?v=579">
 <link rel="stylesheet" href="hours-timeline.css?v=582">
 <link rel="stylesheet" href="hours-stats-page.css?v=578">
 <script src="hours-upload-days.js?v=579"></script>
 <script src="hours-makeup-links.js?v=578"></script>
 <script src="hours-stats-page.js?v=578"></script>
-<script src="portal-mobile.js?v=565"></script>
-<script src="portal-home.js?v=576"></script>
-<link rel="stylesheet" href="lesson-log-editor.css?v=571">
+<script src="portal-mobile.js?v=583"></script>
+<script src="portal-home.js?v=583"></script>
+<link rel="stylesheet" href="lesson-log-editor.css?v=583">
 <script src="lesson-logs-config.js?v=2"></script>
-<script src="lesson-log-editor.js?v=571"></script>
-<link rel="stylesheet" href="portal-reminder.css?v=558">
-<script src="portal-reminder.js?v=582"></script>
+<script src="lesson-log-editor.js?v=583"></script>
+<link rel="stylesheet" href="portal-reminder.css?v=583">
+<script src="portal-reminder.js?v=583"></script>
 <script src="missing-hours.js?v=570"></script>
 <script type="module" src="hub-start.mjs?v=20261212-ready"></script>
 <link rel="stylesheet" href="portal-welcome.css?v=545">

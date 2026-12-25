@@ -287,3 +287,81 @@ body.home-renewal:has([data-ph-page="hours-modal"][aria-current="page"]) #portal
     scroll-margin-block-end: calc(92px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* Status and next steps stay in the same screen as the action. */
+#ph-period-retry:not([hidden]) {
+  grid-column:1/-1;
+  display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;
+  margin:10px 0; padding:8px 12px 8px 16px; font-size:14px;
+  color:#884512;background:#fff8eb;border:1px solid #f2d499;border-radius:12px;
+}
+#ph-period-retry button { margin-left:auto; min-height:40px; border:1px solid #d2ac6d; background:white; border-radius:8px; padding:0 12px; color:inherit; font:inherit; font-weight:700; cursor:pointer; }
+#ph-grade-guide {
+  position:fixed; inset:0; width:min(420px,calc(100% - 32px)); max-height:calc(100dvh - 32px);
+  padding:clamp(18px,4vw,28px); border:none; border-radius:18px; margin:auto; box-sizing:border-box;
+  color:#122b4f; background:white; box-shadow:0 20px 60px #0e2d5026;
+}
+#ph-grade-guide::backdrop { background:rgb(12 29 54 / 42%); }
+#ph-grade-guide h2 { font-size:22px; line-height:1.4; margin:0; font-weight:800; }
+#ph-grade-guide p { font-size:15px; line-height:1.65; margin:10px 0 16px; color:#405570; word-break:keep-all; }
+#ph-grade-guide ol { list-style:none; margin:0 0 22px; padding:14px; border-radius:12px; background:#f3f7ff; display:grid; gap:10px; }
+#ph-grade-guide li { display:flex; align-items:center; gap:10px; font-size:14px; font-weight:700; counter-increment:grade-step; }
+#ph-grade-guide li::before { content:counter(grade-step); width:24px; line-height:24px; text-align:center; border-radius:50%; background:#dfebff; color:#174a9f; font-size:13px; }
+#ph-grade-guide footer { display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; }
+#ph-grade-guide :is(button,a) { font:inherit; font-size:14px; font-weight:700; padding:0 16px; border:1px solid #ccd9ed; cursor:pointer; color:#29466b; background:white; border-radius:10px; min-height:44px; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+#ph-grade-guide a { border-color:#2058ce; background:#2058ce; color:white; }
+#ph-grade-guide .material-icons-round { font-size:17px; }
+#ph-grade-guide .ph-sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+#ph-grade-guide :is(button,a):focus-visible,#ph-period-retry button:focus-visible { outline:3px solid #6199ee; outline-offset:3px; }
+/* The weekly toolbar moves outside the dialog into the workspace header. */
+.home-renewal .ph-timetable-bar .tt-toolbar{flex:1 1 470px;min-width:0}
+.home-renewal .ph-timetable-bar :is(.tt-topbar,.tt-title-row,.tt-title-row>div,.tt-tools){min-width:0;max-width:100%}
+.home-renewal .ph-timetable-bar .tt-topbar{flex:1 1 464px}
+.home-renewal .ph-timetable-bar :is(.tt-title-row,.tt-title-row>div){width:100%}
+.home-renewal .ph-timetable-bar .tt-teacher-pill{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.home-renewal .ph-timetable-bar .tt-copy-status{max-width:100%;line-height:1.5;overflow-wrap:anywhere}
+.home-renewal .ph-timetable-bar .tt-nav-inline{min-width:0;gap:6px}
+.home-renewal .ph-timetable-bar .nav-btn{min-width:40px;justify-content:center;flex:none}
+.home-renewal .ph-timetable-bar .tt-range-text{white-space:normal;word-break:keep-all;text-align:center}
+.home-renewal .ph-timetable-bar .tt-search input{font-size:14px}
+.home-renewal #toast-container{max-width:520px;bottom:26px}
+.home-renewal #toast-container .toast-msg{border-radius:14px;padding:12px 16px;font-size:14px;line-height:1.5}
+body.home-renewal.dashboard-mobile-preview #toast-container{bottom:calc(82px + env(safe-area-inset-bottom,0px))}
+@media(max-width:767px){
+  body.home-renewal #toast-container{bottom:calc(82px + env(safe-area-inset-bottom,0px))}
+}
+.home-renewal .ph-timetable-bar{container:weekbar / inline-size}
+@container weekbar (max-width:540px){
+  .home-renewal .ph-timetable-bar .tt-toolbar{gap:12px;flex-basis:100%}
+  .ph-timetable-bar .tt-toolbar .tt-close-btn{display:none}
+  .ph-timetable-bar .tt-toolbar .tt-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,1.4fr);gap:8px;width:100%}
+  .ph-timetable-bar .tt-tools :is(.tt-search,.tt-copy-status){grid-column:1 / -1}
+  .ph-timetable-bar .tt-tools :is(.tt-search,.tt-copy-day,.tt-copy){width:100%;min-width:0;height:42px;justify-content:center}
+  .home-renewal .ph-timetable-bar .tt-search input{font-size:16px;width:100%}
+  .ph-timetable-bar .tt-tools .tt-copy{padding:4px;font-size:12px}
+  .ph-timetable-bar .tt-tools .tt-copy-day{font-size:14px}
+  .ph-timetable-bar .tt-toolbar .tt-heading-line{justify-content:space-between;gap:6px}
+  .ph-timetable-bar .tt-toolbar .tt-title-heading{font-size:16px!important}
+  .home-renewal .ph-timetable-bar .tt-nav-inline{width:100%;justify-content:space-between;margin-left:0}
+  .home-renewal .ph-timetable-bar .tt-range-text{font-size:14px;font-weight:750}
+  .ph-timetable-bar .tt-toolbar .tt-show-meta{font-weight:600;margin:6px 0 0}
+}
+/* Keep even the longest greeting clear of the KST clock on narrow phones. */
+@container (max-width: 400px) {
+  .home-renewal #mobile-greeting-card .greeting-content{max-width:calc(100% - 82px)}
+  .home-renewal #mobile-greeting-card::after{width:68px}
+  .home-renewal #mobile-greeting-card .gc-title{font-size:clamp(16px,5.5cqi,20px);line-height:1.35}
+  .home-renewal #mobile-greeting-card .gc-sub{font-size:12px;line-height:1.45}
+  .home-renewal #mobile-greeting-card .ph-clock span{padding:0}
+}
+@media(max-width:360px){
+  .home-renewal .ph-mobile-favorites a{padding:8px;gap:5px;white-space:nowrap;font-size:12px}
+  .home-renewal .ph-month .ph-history{width:100%;justify-content:center}
+}
+#homeroom-modal .hrm-action-row :is(button,a){display:inline-flex;align-items:center;justify-content:center;min-height:40px;white-space:nowrap;text-decoration:none}
+#homeroom-modal .hrm-action-row a:is(:hover,:focus-visible){border-color:#3b82f6;background:#deebff}
+#homeroom-modal .hrm-action-row{min-width:0;max-width:100%}
+@media(max-width:767px){
+  #homeroom-modal .hrm-action-row :is(button,a){min-height:44px;flex:1 1 105px}
+  #homeroom-modal .hrm-action-row button:has(~a+a){flex-basis:100%}
+}

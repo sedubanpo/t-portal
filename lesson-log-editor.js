@@ -8,14 +8,14 @@
  const id=()=>crypto.randomUUID();
  let journalTab='drafts',trackingPage=0,trackingResult=null,trackingEpoch=0,lastViewedTeacher='';
  const todayKST=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10);
- let chosenOwner=null,overviewDefault='',calendarMonth='',calendarDay='',teacherDialog=null,pickerTarget='';
+ let chosenOwner=null,overviewDefault='',unresolvedTeacher='',calendarMonth='',calendarDay='',teacherDialog=null,pickerTarget='';
  const defaultTrackingRange=()=>window.PortalPeriod?{start:PortalPeriod.range(todayKST().slice(0,7)).start,end:todayKST()}:{start:todayKST().slice(0,7)+'-01',end:todayKST()};
  let trackingFilter={...defaultTrackingRange(),ownerUid:''};
  function journalIcon(key){
    const paths={person:'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 21v-2a8 8 0 0 1 16 0v2',all:'M4 5h16 M4 12h16 M4 19h16',done:'M5 12l4 4L19 6',archive:'M4 8h16v12H4z M3 4h18v4H3z M9 12h6',chevron:'M6 9l6 6 6-6',close:'M6 6l12 12 M18 6L6 18',drafts:'M4 4h10v4h4v12H4z M14 4l4 4 M8 12h6 M8 16h4',overview:'M4 20V10h4v10 M10 20V4h4v16 M16 20v-7h4v7',history:'M5 5h14v15H5z M8 2v6 M16 2v6 M5 10h14 M9 14h6 M9 17h4',missing:'M4 5h16v15H4z M8 2v6 M16 2v6 M4 10h16 M12 13v3 M12 18h.01',sync:'M20 7a8 8 0 0 0-13-2L4 8 M4 3v5h5 M4 17a8 8 0 0 0 13 2l3-3 M20 21v-5h-5'};
    return '<svg class="ll-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[key]+'"/></svg>';
  }
- function journalTabs(){return '<nav class="ll-tabs" aria-label="수업일지 소메뉴">'+[...(context?.actor?.trackingOnly?[]:[['drafts','수업일지 제출']]),['overview','나의 현황'],['history','지난 수업일지'],['missing','미작성 수업'],...(context?.actor?.admin?[['sync','미전송 관리']]:[])].map(([key,label])=>'<button class="ll-secondary" data-action="journal-tab" data-id="'+key+'" aria-current="'+(journalTab===key?'page':'false')+'">'+journalIcon(key)+'<span>'+label+'</span></button>').join('')+'</nav>';}
+ function journalTabs(){return '<nav class="ll-tabs" aria-label="수업일지 소메뉴">'+[...(context?.actor?.trackingOnly?[]:[['drafts','수업일지 제출']]),['overview',canChoose(context?.actor)?'강사별 현황':'나의 현황'],['history','지난 수업일지'],['missing','미작성 수업'],...(context?.actor?.admin?[['sync','미전송 관리']]:[])].map(([key,label])=>'<button class="ll-secondary" data-action="journal-tab" data-id="'+key+'" aria-current="'+(journalTab===key?'page':'false')+'">'+journalIcon(key)+'<span>'+label+'</span></button>').join('')+'</nav>';}
 
  const stateIcons={draft:'drafts',submitting:'sync',submitted:'done',sync_failed:'missing',archived:'archive'};
  function statusButtons(){return '<div class="ll-status-filter"><span class="ll-filter-label">상태</span><div class="ll-status-options" role="group" aria-label="수업일지 상태">'+[['','전체 상태'],...Object.entries(labels)].map(([key,label])=>`<button type="button" class="ll-status-button" data-action="status-filter" data-id="${key}" data-state="${key||'all'}" aria-pressed="${(listFilter.status||'')===key}">${journalIcon(stateIcons[key]||'all')}<span>${label}</span></button>`).join('')+'</div></div>';}
@@ -38,7 +38,7 @@
  function teacherControl(target){
    if(!canChoose(context?.actor))return '';
    const selected=selectedTeacher(target),teacher=teacherDirectory().find(t=>t.uid===selected);
-   return `<div class="ll-teacher-filter"><span class="ll-filter-label">강사</span><button type="button" class="ll-secondary ll-teacher-trigger" data-action="teacher-picker" data-id="${target}" aria-haspopup="dialog">${journalIcon('person')}<span>${escape(teacher?.name||(selected?'강사 선택':'전체 강사'))}</span>${journalIcon('chevron')}</button></div>`;
+   return `<div class="ll-teacher-filter"><span class="ll-filter-label">강사</span><button type="button" class="ll-secondary ll-teacher-trigger" data-action="teacher-picker" data-id="${target}" aria-haspopup="dialog">${journalIcon('person')}<span>${escape(unresolvedTeacher?'강사 선택':teacher?.name||(selected?'강사 선택':'전체 강사'))}</span>${journalIcon('chevron')}</button></div>`;
  }
  function closeTeacherPicker(){if(teacherDialog?.open)teacherDialog.close();}
  function paintTeacherOptions(query=''){
@@ -56,7 +56,7 @@
  async function chooseTeacher(value){
    if(!canChoose(context?.actor)||!teacherDialog?.open)return;
    if(value&&!teacherDirectory().some(t=>t.uid===value))return;
-   const target=pickerTarget;closeTeacherPicker();chosenOwner=value;queueCursor=null;queuePrevious=[];queueResult='';calendarDay='';
+   const target=pickerTarget;closeTeacherPicker();unresolvedTeacher='';chosenOwner=value;queueCursor=null;queuePrevious=[];queueResult='';calendarDay='';
    if(target==='drafts'){await list();}
    else if(target==='sync'){await showQueue();}
    else{for(const input of root.querySelectorAll('[data-tracking]'))trackingFilter[input.dataset.tracking]=input.value;trackingPage=0;await showTracking();}
@@ -78,10 +78,53 @@
  function studentOption(s){return `${s.name} · ${s.school||'학교 미등록'} · ${s.grade||'학년 미등록'}`.normalize('NFC');}
  function updateStudentMatch(input){
    const match=matchStudent(context.students,input.value);
-   record.studentQuery=input.value;record.content.studentId=match?.studentId||'';
+   record.studentQuery=input.value;
+   if(record.content.studentId!==(match?.studentId||''))studentHints.delete(record);
+   record.content.studentId=match?.studentId||'';
+   paintStudentHint();
    const status=root.querySelector('[data-student-match]');
-   status.textContent=match?`${match.name} · ${match.school||'학교 미등록'} ${match.grade||''} 연결됨`:'이름을 입력해 주세요. 동명이인은 학교·학년까지 선택하면 연결됩니다.';
+   status.textContent=match?`${match.name} · ${match.school||'학교 미등록'} ${match.grade||''} 선택됨`:'이름을 입력해 주세요. 동명이인은 학교·학년까지 선택하면 연결됩니다.';
    status.dataset.matched=String(!!match);
+ }
+ // A hint is scoped to this in-memory draft and student, never to an editable name.
+ const studentHints=new WeakMap();
+ function paintStudentHint(){
+   const box=root?.querySelector('[data-student-link]');
+   if(!box||!record)return;
+   const hint=studentHints.get(record);
+   const status=hint?.studentId===record.content.studentId?hint?.status:'';
+   box.hidden=!['missing','unknown','checking','verifyOnSubmit'].includes(status);
+   if(box.hidden){box.textContent='';return;}
+   box.dataset.status=status;
+   const text={
+     missing:'학생의 일지 제출 연결이 필요합니다. 초안은 저장됩니다. 데스크에 학생 연결을 요청해 주세요.',
+     unknown:'학생 연결을 확인하지 못했습니다. 초안은 계속 작성할 수 있습니다.',
+     checking:'학생의 일지 제출 연결을 확인하고 있습니다.',
+     verifyOnSubmit:'제출할 때 학생의 노션 연결을 한 번 더 확인합니다.'
+   };
+   box.textContent=text[status];
+   if(status==='missing'||status==='unknown'){
+     const retry=document.createElement('button');
+     retry.type='button';retry.className='ll-secondary';retry.dataset.action='check-student';
+     retry.textContent='학생 연결 다시 확인';box.append(retry);
+   }
+ }
+ async function checkDraftStudent(r,retry=false){
+   const studentId=r?.content.studentId;
+   if(!studentId||record!==r||!r.created||r.status!=='draft'||!ownsRecord()||r.uid!==uid()||!online()||conflict)return;
+   const prior=studentHints.get(r);
+   if(prior?.studentId===studentId&&(!retry||prior.status==='checking'))return;
+   const hint={studentId,status:'checking'};
+   studentHints.set(r,hint);
+   paintStudentHint();
+   try{
+     const data=await api('studentLink',{id:r.id,studentId});
+     hint.status=['missing','available','verifyOnSubmit'].includes(data?.status)?data.status:'unknown';
+   }catch{hint.status='unknown';}
+   if(record===r&&uid()===r.uid&&studentHints.get(r)===hint&&r.content.studentId===studentId){
+     paintStudentHint();
+     if(retry)root.querySelector('[data-student-search]')?.focus({preventScroll:true});
+   }
  }
  function localMatches(row,owner,filter){
    return row.uid===owner&&!!row.id&&!!row.content&&
@@ -126,16 +169,53 @@
  const filloutIcon='<img class="ll-fillout-icon" src="https://www.fillout.com/favicon.ico" alt="" width="20" height="20" referrerpolicy="no-referrer">';
  function loading(){return '<div class="ll-loading" role="status" aria-live="polite"><span class="ll-loading-book" aria-hidden="true"><i></i><i></i><i></i></span><strong>수업의 기록을 불러오고 있어요</strong><p>저장된 초안과 제출 내역을 안전하게 확인합니다.</p><span class="ll-loading-track" aria-hidden="true"></span></div>';}
  function chrome(title,sub){return `<header class="ll-head"><div><h1>${title}</h1><p>${sub}</p>${context?.verification?'<p role="status"><strong>테스트 전용 · 별도 Notion 테스트 DB에만 전송됩니다. 실제 수업 내용이나 개인 자료는 입력하지 마세요.</strong></p>':''}</div><button data-action="list" class="ll-secondary" ${initializing?'disabled aria-disabled="true"':''}>${!initializing&&!context?.actor?'다시 불러오기':'수업일지 제출 목록'}</button></header><div class="ll-notice" data-notice role="alert" hidden></div>`;}
+ function linkNotice(editing=false){
+   if(!context?.actor||context.actor.trackingOnly||(editing?!ownsRecord()||record.status!=='draft':selectedTeacher('drafts')&&selectedTeacher('drafts')!==uid()))return '';
+   if(context.teacherLinked!==false&&context.teacherLinked!==null)return '';
+   const missing=context.teacherLinked===false;
+   return '<section class="ll-link-notice" data-link-status role="status"><div><strong>'+(missing?'수업일지 제출 연결이 필요합니다':'제출 연결을 확인하지 못했습니다')+'</strong><p>'+(missing?'초안은 저장할 수 있습니다. 데스크에 강사 계정 연결을 요청한 뒤 다시 확인해 주세요.':'초안은 계속 작성할 수 있습니다. 잠시 후 다시 확인해 주세요.')+'</p></div><button type="button" class="ll-secondary" data-action="check-link">연결 다시 확인</button></section>';
+ }
+ async function checkLink(){
+   const box=root.querySelector('[data-link-status]'),owner=uid(),current=context;
+   if(!box||!owner||owner!==boundUid||current?.actor?.uid!==owner||current.actor.trackingOnly)return;
+   const button=box.querySelector('button'),title=box.querySelector('strong'),copy=box.querySelector('p');
+   if(button.disabled)return;
+   button.disabled=true;button.textContent='확인 중…';
+   try{
+     const result=await api('init');
+     if(context!==current||uid()!==owner||!box.isConnected)return;
+     if(result?.actor?.uid!==owner||typeof result.teacherLinked!=='boolean')throw Error();
+     current.teacherLinked=result.teacherLinked;
+     if(current.teacherLinked){
+       box.classList.add('is-connected');
+       title.textContent='수업일지 제출 계정이 연결되었습니다.';
+       copy.textContent='수업 내용을 확인한 후 제출해 주세요.';
+       button.hidden=true;box.tabIndex=-1;box.focus({preventScroll:true});
+     }else{
+       title.textContent='아직 제출 계정이 연결되지 않았습니다.';
+       copy.textContent='초안은 저장할 수 있습니다. 데스크에 강사 계정 연결을 요청해 주세요.';
+     }
+     await put({key:'init:'+owner,uid:owner,context:current}).catch(()=>{});
+   }catch{
+     if(box.isConnected&&context===current&&uid()===owner){
+       title.textContent='연결을 확인하지 못했습니다.';
+       copy.textContent='작성 중인 내용은 그대로 유지됩니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.';
+     }
+   }finally{button.disabled=false;button.textContent='연결 다시 확인';}
+ }
  async function list(){
    if(initializing)return;
    if(!context?.actor)return window.openPortalLessonLogs();
    journalTab='drafts';listFilter.ownerUid=selectedTeacher('drafts');const epoch=++trackingEpoch;
-   if(record){await persist();await flush();}record=null;conflict=false;clearInterval(poll);
-   root.innerHTML=chrome('수업일지 관리','작성 중인 내용부터 전송 결과까지, 한곳에서 확인하세요.')+`<div class="ll-list-tools ll-compose-tools"><button class="ll-primary" data-action="new">＋ 내 수업일지 작성</button><button data-action="legacy" class="ll-secondary">${filloutIcon} Fillout 열기 ↗</button><span data-save role="status" aria-live="polite"></span></div><div data-summary class="ll-summary"></div><div data-list class="ll-draft-list">${loading()}</div>`;
+   if(record){await persist();await flush();if(epoch!==trackingEpoch)return;}record=null;conflict=false;clearInterval(poll);
+   root.innerHTML=chrome('수업일지 관리','작성 중인 내용부터 전송 결과까지, 한곳에서 확인하세요.')+linkNotice()+`<div class="ll-list-tools ll-compose-tools"><button class="ll-primary" data-action="new">＋ 내 수업일지 작성</button><button data-action="legacy" class="ll-secondary">${filloutIcon} Fillout 열기 ↗</button><span data-save role="status" aria-live="polite"></span></div><div data-summary class="ll-summary"></div><div data-list class="ll-draft-list">${loading()}</div>`;
+   if(window.hasPortalLegacyLog&&!window.hasPortalLegacyLog())root.querySelector('[data-action="legacy"]')?.remove();
    const filters=document.createElement('div');filters.className='ll-journal-filters';filters.innerHTML=statusButtons()+teacherControl('drafts');root.querySelector('[data-list]').before(filters);
    root.querySelector('.ll-head').insertAdjacentHTML('afterend',journalTabs());
    root.querySelector('.ll-head button')?.remove();
-   const local=(await all()).filter(r=>localMatches(r,uid(),listFilter)&&!(context.deletedIds||[]).includes(r.id)),rows=new Map();
+   if(requireTeacherSelection('[data-list]'))return;
+   const records=await all();if(epoch!==trackingEpoch||boundUid!==uid())return;
+   const local=records.filter(r=>localMatches(r,uid(),listFilter)&&!(context.deletedIds||[]).includes(r.id)),rows=new Map();
    local.forEach(r=>{rows.set(r.id,{...r,local:true});});
    try{const result=await api('list',listFilter);if(epoch!==trackingEpoch)return;context.deletedIds=[...new Set([...(context.deletedIds||[]),...(result.deletedIds||[])])];context.deletedIds.forEach(id=>rows.delete(id));result.rows.forEach(r=>{if(!rows.has(r.id)||!rows.get(r.id).dirty)rows.set(r.id,{...r,local:rows.has(r.id)});});window.lessonLogNextCursor=result.cursor;
      if(result.cursor){const b=document.createElement('button');b.textContent='이전 내역 더 보기';b.dataset.action='more';b.className='ll-secondary';root.append(b);}}
@@ -154,11 +234,13 @@
  }
  async function showQueue(){
    if(!context?.actor?.admin)return;
-   await persist();await flush();record=null;clearInterval(poll);journalTab='sync';queueFilter.ownerUid=selectedTeacher('sync');
-   const epoch=++trackingEpoch;queueSelected.clear();
+   const epoch=++trackingEpoch;
+   await persist();await flush();if(epoch!==trackingEpoch)return;
+   record=null;clearInterval(poll);journalTab='sync';queueFilter.ownerUid=selectedTeacher('sync');queueSelected.clear();
    root.innerHTML=chrome('미전송 관리','작성 중인 초안과 Notion 전송이 끝나지 않은 일지를 모았습니다.')+journalTabs()+
      `<div class="ll-list-tools ll-queue-tools"><label>상태<select data-queue-filter="status"><option value="">전체 미전송</option><option value="draft" ${queueFilter.status==='draft'?'selected':''}>작성 중</option><option value="sync_failed" ${queueFilter.status==='sync_failed'?'selected':''}>확인 필요</option><option value="submitting" ${queueFilter.status==='submitting'?'selected':''}>전송·재시도 대기</option></select></label>${teacherControl('sync')}<button class="ll-secondary" data-action="queue-refresh">새로고침</button></div><p class="ll-muted">작성 중인 초안은 ‘검토·제출’에서 내용을 확인한 뒤 제출하세요. 일괄 재처리는 전송 실패한 일지만 대상으로 합니다.</p><p class="ll-queue-result" data-queue-result role="status">${escape(queueResult)}</p><div data-queue-content>${loading()}</div>`;
    root.querySelector('.ll-head button')?.remove();
+   if(requireTeacherSelection('[data-queue-content]'))return;
    try{const result=await api('syncQueue',{...queueFilter,cursor:queueCursor});if(epoch!==trackingEpoch||journalTab!=='sync')return;queueRows=result.rows;queueNext=result.cursor;
      const el=root.querySelector('[data-queue-content]');
      el.innerHTML=`<div class="ll-queue-actions"><strong>현재 페이지 ${queueRows.length}건</strong><button class="ll-primary" data-action="queue-retry" disabled>선택 0건 재처리</button></div>${queueRows.length?`<div class="ll-queue-scroll" role="region" aria-label="미전송 수업일지 표" tabindex="0"><table class="ll-queue-table"><thead><tr><th><input type="checkbox" data-queue-all aria-label="현재 페이지의 확인 필요 일지 모두 선택"></th><th>수업일 / 제목</th><th>강사 / 학생</th><th>전송 상태 / 사유</th><th>제출 / 최근 확인</th><th>시도</th><th>원본</th></tr></thead><tbody>${queueRows.map(r=>`<tr><td><input type="checkbox" data-queue-check="${escape(r.id)}" aria-label="${escape(r.title||'제목 없는 일지')} 선택" ${r.status!=='sync_failed'?'disabled':''}></td><td><span>${escape(r.lessonDate)}</span><strong>${escape(r.title||'제목 없는 일지')}</strong></td><td><strong>${escape(r.teacherName)}</strong><span>${escape(r.studentName||'학생 확인 필요')}</span></td><td><span class="ll-state" data-state="${escape(r.status)}">${r.status==='draft'?'작성 중':r.status==='sync_failed'?'확인 필요':r.nextAttemptAt?'자동 재시도 대기':'전송 중'}</span><small>${escape(r.status==='draft'?'관리자 검토 후 제출 가능':r.lastError?syncError(r.lastError):'Notion 전송 결과 확인 중')}${r.nextAttemptAt?'<br>다음 시도 '+escape(queueTime(r.nextAttemptAt)):''}</small></td><td><span>${escape(queueTime(r.submittedAt))}</span><small>${escape(queueTime(r.updatedAt))}</small></td><td>${Number(r.attempts)||0}회</td><td><button class="ll-secondary" data-action="resume" data-id="${escape(r.id)}">${r.status==='draft'?'검토·제출':'보기'}</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="ll-empty"><h2>미전송 일지가 없습니다</h2><p>현재 조건에 해당하는 미전송 일지가 없습니다.</p></div>'}<nav class="ll-list-tools" aria-label="미전송 목록 페이지"><button class="ll-secondary" data-action="queue-prev" ${queuePrevious.length?'':'disabled'}>이전</button><span>${queuePrevious.length+1}페이지 · 최대 40건</span><button class="ll-secondary" data-action="queue-next" ${queueNext?'':'disabled'}>다음</button></nav>`;
@@ -176,14 +258,16 @@
  }
 
  async function showTracking(){
-   await persist();await flush();record=null;clearInterval(poll);
-   trackingFilter.ownerUid=selectedTeacher(journalTab);
    const epoch=++trackingEpoch;
-   root.innerHTML=chrome('수업일지 관리','기존 Notion 일지와 전송 완료된 실제 수업을 함께 확인하세요.')+journalTabs()+
+   if(record){await persist();await flush();if(epoch!==trackingEpoch)return;}
+   record=null;clearInterval(poll);
+   trackingFilter.ownerUid=selectedTeacher(journalTab);
+   root.innerHTML=chrome('수업일지 관리','전송된 수업과 노션 일지를 대조합니다. 전화상담으로 대체한 수업은 미작성으로 표시될 수 있습니다.')+journalTabs()+
      '<div class="portal-period-note"><span>기본 조회: 이전 달 + 이번 달 · 시작일과 종료일을 바꿔 조회할 수 있습니다.</span><button type="button" data-action="tracking-two-months">최근 2개월</button></div><div class="ll-list-tools ll-tracking-tools"><label>시작일<input type="date" data-tracking="start" value="'+escape(trackingFilter.start)+'"></label><label>종료일<input type="date" data-tracking="end" value="'+escape(trackingFilter.end)+'"></label>'+
      (canChoose(context.actor)?teacherControl(journalTab):'<p class="ll-owner-note">'+escape(context.actor.name)+' · 로그인한 계정의 기록</p>')+
      '<button class="ll-primary" data-action="tracking-refresh">조회</button></div><div data-tracking-results>'+loading()+'</div>';
    root.querySelector('.ll-head button')?.remove();
+   if(requireTeacherSelection('[data-tracking-results]'))return;
    try{const result=await api('tracking',{...trackingFilter,allTeachers:canChoose(context.actor)&&!trackingFilter.ownerUid,view:journalTab});if(epoch!==trackingEpoch)return;trackingResult=result;paintTracking();}
    catch(e){if(epoch!==trackingEpoch)return;root.querySelector('[data-tracking-results]').innerHTML='<div class="ll-empty"><h2>기록을 불러오지 못했어요</h2><p>조회 기간은 최대 3개월로 선택하고 다시 조회해 주세요.</p></div>';notice(e.message);}
  }
@@ -198,13 +282,22 @@
    }
    return {matched,missing,waiting,minutes,students:students.size,total:rows.length,rate:matched+missing?Math.round(matched/(matched+missing)*100):null,schools:[...schools].map(([name,ids])=>({name,count:ids.size})).sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,'ko'))};
  }
+ function requireTeacherSelection(selector){
+   if(!unresolvedTeacher)return false;
+   root.querySelector(selector).innerHTML='<div class="ll-empty" role="status"><h2>'+escape(unresolvedTeacher)+' 선생님의 일지 계정을 확인할 수 없습니다.</h2><p>위의 강사 선택에서 조회할 계정을 직접 선택해 주세요.</p></div>';
+   return true;
+ }
  function syncViewedTeacher(force=false){
    const viewed=typeof viewTeacherName==='string'?viewTeacherName:'';
    if(!force&&viewed===lastViewedTeacher)return;
    lastViewedTeacher=viewed;
    const normalized=name=>String(name||'').replace(/\s*T$/i,'').trim();
    const candidates=(context.teachers||[]).filter(t=>normalized(t.name)===normalized(viewed));
-   overviewDefault=canChoose(context.actor)&&candidates.length===1&&(!context.actor.trackingOnly||candidates[0].uid!==context.actor.uid)?candidates[0].uid:context.actor.trackingOnly?'':context.actor.uid;
+   const match=candidates.length===1?candidates[0].uid:'';
+   const own=normalized(viewed)===normalized(context.actor.name);
+   // Do not silently widen a specific staff selection to every teacher.
+   unresolvedTeacher=canChoose(context.actor)&&viewed&&!own&&!match?viewed:'';
+   overviewDefault=canChoose(context.actor)&&match&&(!context.actor.trackingOnly||match!==context.actor.uid)?match:context.actor.trackingOnly?'':context.actor.uid;
  }
  function trackingTeacherName(){if(canChoose(context.actor)&&!trackingFilter.ownerUid)return '전체 강사';return canChoose(context.actor)?(context.teachers||[]).find(t=>t.uid===trackingFilter.ownerUid)?.name||context.actor.name:context.actor.name;}
  function journalDuration(minutes,compact=false){
@@ -310,16 +403,20 @@
  function render(){
    if(!record||record.uid!==uid())return;
    const r=record,c=r.content,readonly=!ownsRecord()||r.status!=='draft',disabled=readonly?'disabled':'';
-   root.innerHTML=chrome(readonly?'수업일지 확인':'수업일지 작성',!ownsRecord()?(r.status==='draft'?'관리자 검토 · 아래에서 제목과 본문을 확인하고 제출할 수 있습니다.':'읽기 전용 · 최종 제출된 내용만 재전송할 수 있습니다.'):readonly?'최종 제출한 원본을 확인합니다. 수정 없이 안전하게 보관됩니다.':'입력한 내용은 자동으로 보관됩니다. 제출은 모든 내용을 확인한 뒤 눌러 주세요.')+`
+   root.innerHTML=chrome(readonly?'수업일지 확인':'수업일지 작성',!ownsRecord()?(r.status==='draft'?'관리자 검토 · 아래에서 제목과 본문을 확인하고 제출할 수 있습니다.':'읽기 전용 · 최종 제출된 내용만 재전송할 수 있습니다.'):readonly?'최종 제출한 원본을 확인합니다. 수정 없이 안전하게 보관됩니다.':'입력한 내용은 자동으로 보관됩니다. 제출은 모든 내용을 확인한 뒤 눌러 주세요.')+linkNotice(true)+`
      <div class="ll-save-bar"><span class="ll-state" data-state="${r.status}">${labels[r.status]}</span>${!readonly?`<span class="ll-backup" data-backup data-mode="${!online()?'offline':conflict?'paused':'active'}" aria-hidden="true">${journalIcon('sync')}</span>`:''}<div class="ll-save-copy">${!readonly?'<strong>자동 백업</strong>':''}<span data-save role="status" aria-live="polite">${!online()?'오프라인 · 기기 보관':r.dirty?'기기 복구본 있음':r.created?'저장됨':'초안 준비 중'}</span></div><button data-action="save" class="ll-text" ${disabled}>지금 저장</button></div>
      ${conflict?'<div class="ll-conflict"><strong>두 버전이 있습니다</strong><p>덮어쓰지 않고 복구본을 새 초안으로 보존할 수 있습니다.</p><button class="ll-secondary" data-action="copy">기기 복구본을 새 초안으로</button><button class="ll-secondary" data-action="server">서버 버전 열기</button></div>':''}
-     <div class="ll-form ll-editor-layout"><fieldset class="ll-context" ${disabled}><legend>수업 정보</legend><p class="ll-section-help">누구와 함께한 수업인가요?</p><div class="ll-meta"><label>강사<input value="${escape(r.teacherName||context.actor.name)}" disabled></label><label>학생 이름 *<input data-student-search list="ll-student-options" autocomplete="off" aria-describedby="ll-student-match" value="${escape(r.studentQuery??context.students.find(s=>s.studentId===c.studentId)?.name??r.studentName??'')}" placeholder="학생 이름을 입력하세요" required><datalist id="ll-student-options">${context.students.map(s=>`<option value="${escape(studentOption(s))}"></option>`).join('')}</datalist><small id="ll-student-match" data-student-match role="status" data-matched="${!!c.studentId}">${c.studentId?'학생 연결됨':'이름이 같은 학생은 학교·학년으로 구분해 주세요.'}</small></label><label>수업일 *<input type="date" data-field="lessonDate" value="${escape(c.lessonDate)}" required></label><label>수업 유형<select data-field="lessonType">${context.lessonTypes.map(v=>`<option ${c.lessonType===v?'selected':''}>${escape(v)}</option>`).join('')}</select></label></div></fieldset>
+     <div class="ll-form ll-editor-layout"><fieldset class="ll-context" ${disabled}><legend>수업 정보</legend><p class="ll-section-help">누구와 함께한 수업인가요?</p><div class="ll-meta"><label>강사<input value="${escape(r.teacherName||context.actor.name)}" disabled></label><label>학생 이름 *<input data-student-search list="ll-student-options" autocomplete="off" aria-describedby="ll-student-match ll-student-link" value="${escape(r.studentQuery??context.students.find(s=>s.studentId===c.studentId)?.name??r.studentName??'')}" placeholder="학생 이름을 입력하세요" required><datalist id="ll-student-options">${context.students.map(s=>`<option value="${escape(studentOption(s))}"></option>`).join('')}</datalist><small id="ll-student-match" data-student-match role="status" data-matched="${!!c.studentId}">${c.studentId?'학생 선택됨':'이름이 같은 학생은 학교·학년으로 구분해 주세요.'}</small></label><label>수업일 *<input type="date" data-field="lessonDate" value="${escape(c.lessonDate)}" required></label><label>수업 유형<select data-field="lessonType">${context.lessonTypes.map(v=>`<option ${c.lessonType===v?'selected':''}>${escape(v)}</option>`).join('')}</select></label></div>${readonly?'':'<div id="ll-student-link" role="status" data-student-link hidden></div>'}</fieldset>
      <fieldset class="ll-writing" ${disabled}><legend>수업 기록</legend><p class="ll-section-help">배운 내용과 다음 수업에 필요한 기록을 남겨 주세요.</p><div class="ll-writing-fields">${Object.entries(fieldLabels).map(([key,label])=>`<label class="ll-field-${key}">${label}${['title','content'].includes(key)?' *':''}${key==='title'?`<input data-field="title" maxlength="200" value="${escape(c[key])}" placeholder="예: 함수의 극한 · 개념과 대표 문항" required>`:`<textarea data-field="${key}" maxlength="12000" rows="${key==='content'?8:3}" ${key==='content'?'required':''} placeholder="${key==='materials'?'교재명 또는 자료 링크':key==='content'?'오늘 다룬 개념, 풀이한 문제, 학생의 이해도를 기록해 주세요.':label+'을 입력하세요.'}">${escape(c[key])}</textarea>`}</label>`).join('')}</div></fieldset>
      <fieldset ${disabled}><legend>사진 · PDF 첨부</legend><p class="ll-muted">JPG, PNG, PDF · 파일당 10MB · 최대 10개. 업로드 완료 후 제출됩니다.</p>${!readonly?'<label class="ll-file-picker">＋ 파일 선택<input data-files type="file" accept="image/jpeg,image/png,application/pdf" multiple></label>':''}<ul class="ll-files">${c.attachmentIds.map(fileId=>{const f=r.files.find(f=>f.id===fileId)||r.snapshot?.files?.find(f=>f.id===fileId);return `<li><span>${escape(f?.name||'첨부 자료')}</span><small>${f?.uploaded||readonly?'첨부됨':'전송 대기'}</small>${!readonly?`<button data-action="remove" data-id="${fileId}" type="button">제외</button>`:''}</li>`;}).join('')}</ul></fieldset></div>
      ${readonly?`<div class="ll-read-files">${c.attachmentIds.map((fileId,i)=>`<button class="ll-secondary" data-action="download" data-id="${fileId}">첨부 ${i+1} 내려받기</button>`).join('')}</div>`:''}
      ${context.actor.admin&&r.status==='draft'&&!ownsRecord()?`<section class="ll-form"><h2>관리자 검토 후 제출</h2><p>작성자는 ${escape(r.teacherName)} 선생님으로 유지됩니다. 제목·본문 보완과 관리자 제출 이력이 보관되며, 제출 후에는 내용이 잠깁니다.</p><label>제출할 제목 *<input data-admin-title maxlength="200" value="${escape(c.title)}" required></label><label>제출할 수업 내용 *<textarea data-admin-content maxlength="12000" rows="8" required>${escape(c.content)}</textarea></label><button class="ll-primary" data-action="admin-submit">내용 확인 후 관리자 제출</button></section>`:''}
      <footer class="ll-actions"><p>${r.status==='sync_failed'?'원본은 안전하게 보관 중입니다. Notion 전송만 다시 확인합니다.':'제출 후에는 내용이 잠깁니다. 시수 동의와는 별개입니다.'}</p>${!readonly?'<button data-action="archive" class="ll-secondary">초안 보관</button><button data-action="submit" class="ll-primary">수업일지 제출</button>':r.status==='sync_failed'?'<button data-action="retry" class="ll-primary">Notion 전송 재확인</button>':''}</footer>`;
    if(r.notionPageId&&/^[a-f0-9-]{32,36}$/i.test(r.notionPageId)){const a=document.createElement('a');a.textContent='Notion 수업일지 열기 ↗';a.href='https://www.notion.so/'+r.notionPageId.replace(/-/g,'');a.target='_blank';a.rel='noopener';a.className='ll-secondary';root.querySelector('.ll-actions').append(a);}
+   if(!readonly){
+     paintStudentHint();
+     if(!r.dirty&&!r.pending)checkDraftStudent(r);
+   }
    if(r.lastError)notice(syncError(r.lastError)+'. 원본은 안전하게 보관되어 있습니다.');
  }
  function startSubmissionPoll(opened){
@@ -350,6 +447,7 @@
      if(!r.created){await api('create',{id:r.id});r.created=true;await put(r);}
      if(!r.pending&&r.dirty){r.pending={mutationId:id(),revision:r.revision,content:structuredClone(r.content)};await put(r);}
      if(r.pending){const sent=r.pending,result=await api('save',{id:r.id,...sent});r.revision=result.revision;r.pending=null;r.dirty=JSON.stringify(r.content)!==JSON.stringify(sent.content);await put(r);}
+     if(!r.dirty&&!r.pending&&session===opened)checkDraftStudent(r);
      await uploadFiles(r);
      if(record===r&&session===opened){message(r.dirty?'저장 중':'저장됨','saved');if(r.dirty)schedule();}
    }catch(e){await put(r).catch(storageError);if(record===r){if(e.code==='REVISION_CONFLICT'){conflict=true;render();notice('다른 창의 변경을 발견했습니다. 기기 복구본을 새 초안으로 보존하거나 서버 버전을 확인하세요.');}else{message(online()?'저장 실패 · 기기 보관됨':'오프라인 임시 저장','error');notice(e.message);}}}
@@ -371,6 +469,8 @@
      if(initializing)return;
      if(!context?.actor)return window.openPortalLessonLogs();
    }
+   if(action==='check-link'&&!locked)return checkLink();
+   if(action==='check-student'&&!locked)return checkDraftStudent(record,true);
    if(action==='teacher-picker'){if(queueBusy)return;return openTeacherPicker(value);}
    if(action==='teacher-close')return closeTeacherPicker();
    if(action==='teacher-select')return chooseTeacher(value||'');
@@ -409,7 +509,7 @@
      n.tabIndex=-1;n.focus();n.scrollIntoView({block:'center',behavior:'smooth'});return;
    }
    if(action==='confirm-submit')action='submit';if(action==='confirm-archive')action='archive';
-   if(action==='list')return list();if(action==='new')return fresh();if(action==='resume'){trackingEpoch++;return resume(value,localKey);}
+   if(action==='list')return list();if(action==='new'){trackingEpoch++;return fresh();}if(action==='resume'){trackingEpoch++;return resume(value,localKey);}
    if(action==='legacy'){window.openPortalLegacyLog?.();return;}
    if(action==='more'){const epoch=trackingEpoch;const data=await api('list',{...listFilter,cursor:window.lessonLogNextCursor});if(epoch!==trackingEpoch)return;paintRows(data.rows,true);window.lessonLogNextCursor=data.cursor;if(!data.cursor)root.querySelector('[data-action="more"]')?.remove();return;}
    if(action==='save')return flush();
@@ -428,7 +528,7 @@
  }
  window.openPortalLessonLogs=async function(){
    ensure();root.style.display='block';
-   if(initializing&&boundUid===uid())return;
+   if(boundUid===uid()&&(initializing||record&&ownsRecord()&&record.status==='draft'))return;
    const opened=++session;record=null;context=null;initializing=true;boundUid=uid();listFilter={};chosenOwner=null;calendarMonth='';calendarDay='';closeTeacherPicker();queueFilter={};queueCursor=null;queuePrevious=[];queueResult='';queueSelected.clear();trackingEpoch++;
    root.innerHTML=chrome('수업일지 관리','작성과 저장, 제출까지 한곳에서.')+loading();
    try{if(!uid())throw Error('먼저 로그인해 주세요.');
@@ -444,7 +544,7 @@
      syncViewedTeacher(true);
      if(canChoose(context.actor)&&overviewDefault&&overviewDefault!==context.actor.uid)chosenOwner=overviewDefault;
      if(context.actor.trackingOnly){journalTab='overview';await showTracking();}else await list();}
-   catch(e){if(opened!==session)return;initializing=false;context=null;root.innerHTML=chrome('수업일지 관리','연결을 확인해 주세요.')+'<button data-action="legacy" class="ll-primary">'+filloutIcon+' Fillout 열기 ↗</button>';notice(e.message);}
+   catch(e){if(opened!==session)return;initializing=false;context=null;root.innerHTML=chrome('수업일지 관리','연결을 확인해 주세요.')+(window.hasPortalLegacyLog&&!window.hasPortalLegacyLog()?'':'<button data-action="legacy" class="ll-primary">'+filloutIcon+' Fillout 열기 ↗</button>');notice(e.message);}
  };
  window.refreshPortalJournalTeacher=function(){if(initializing||!canChoose(context?.actor))return;syncViewedTeacher(true);chosenOwner=overviewDefault;queueCursor=null;queuePrevious=[];queueResult='';calendarDay='';if(root&&root.style.display!=='none'&&!record){trackingPage=0;if(journalTab==='drafts')list();else if(journalTab==='sync')showQueue();else showTracking();}};
  window.addEventListener('online',()=>flush());
@@ -458,9 +558,10 @@
  window.openPortalJournalDate=async function(date){
    if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return;
    const owner=uid();
-   if(record){await persist();await flush();if(record.dirty||record.pending||conflict){notice('작성 중인 내용을 저장한 뒤 날짜별 현황을 열어 주세요.');return;}}
+   if(record){await persist();await flush();if(busy||record?.dirty||record?.pending||conflict){notice('작성 중인 내용을 저장한 뒤 날짜별 현황을 열어 주세요.');return;}}
    if(uid()!==owner)return;
-   await window.openPortalLessonLogs();
+   if(context?.actor&&boundUid===owner&&record&&ownsRecord()){root.style.display='block';}
+   else await window.openPortalLessonLogs();
    if(!owner||uid()!==owner||!context?.actor)return;
    journalTab='overview';trackingFilter={start:date,end:date,ownerUid:owner};await showTracking();
  };

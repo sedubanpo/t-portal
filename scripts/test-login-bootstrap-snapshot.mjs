@@ -7,7 +7,7 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const gasText = fs.readFileSync(path.join(root, 'code.gs'), 'utf8');
+const gasText = fs.readFileSync(process.env.PORTAL_GAS_SOURCE || path.join(root, 'code.gs'), 'utf8');
 const indexText = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const migrationText = fs.readFileSync(
   path.join(root, 'supabase/migrations/202607140005_login_bootstrap_active_teacher_read.sql'),

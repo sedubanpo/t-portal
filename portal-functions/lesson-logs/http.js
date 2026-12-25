@@ -22,6 +22,31 @@ async function students(db,account){
 function authorStudents(account,collections){
   return buildScopedBootstrap({...account,user:{...account.user,role:'ADMIN'}},collections,{includeHomeroom:false,includeSlms:false}).studentList.map(({studentId,name,school,grade})=>({studentId,name,school,grade}));
 }
+function validNotionLink(mapping,dataSourceId){
+  if(!dataSourceId||mapping?.verified!==true||mapping.dataSourceId!==dataSourceId)return false;
+  try{return !!M.uuid(mapping.pageId);}catch{return false;}
+}
+// Only check the signed-in writer. A failed preflight must not prevent draft recovery.
+async function teacherLinkStatus(db,actor,cfg,fixture){
+  if(actor.trackingOnly)return undefined;
+  if(fixture)return true;
+  try{
+    const snap=await db.collection('portalLessonNotionMappings').doc('teacher:'+actor.uid).get();
+    return validNotionLink(snap.data(),cfg.notionDataSourceId);
+  }catch{return null;}
+}
+// Only an already saved student on the author's own draft can be checked.
+// A confirmed binding is a candidate. It is still verified with Notion on submit.
+async function studentLinkHint(db,actor,draft,studentId,cfg,fixture){
+  M.access(actor,draft,true);
+  if(draft.status!=='draft'||!studentId||typeof studentId!=='string'||studentId!==draft.content?.studentId||studentId.includes('/'))return 'unknown';
+  if(fixture)return studentId===fixture.studentId?'available':'unknown';
+  const mapping=await db.collection('portalLessonNotionMappings').doc('student:'+studentId).get();
+  if(mapping.exists)return validNotionLink(mapping.data(),cfg.notionDataSourceId)?'available':'missing';
+  const binding=(await db.collection('notionStudentBindings').doc(studentId).get()).data();
+  if(!binding?.confirmedAt||binding.studentDocId!==studentId||!binding.publicPageId)return 'missing';
+  try{M.uuid(binding.publicPageId);return 'verifyOnSubmit';}catch{return 'missing';}
+}
 function verificationFixture(cfg,uid,now=Date.now()){
   const f=cfg.verificationFixture;
   if(!f||cfg.enabled!==false||cfg.environment!=='isolated-notion-verification'||
@@ -56,7 +81,7 @@ function makeHandler(admin){return async(req,res)=>{
       if(!mapping)return {studentName:student.name};
       if(studentId.includes('/'))M.fail('INVALID_ID');
       const t=(await db.collection('portalLessonNotionMappings').doc(`teacher:${actor.uid}`).get()).data();
-      if(t?.verified!==true||t.dataSourceId!==cfg.notionDataSourceId)M.fail('NOTION_TEACHER_MAPPING_REQUIRED',409);
+      if(!validNotionLink(t,cfg.notionDataSourceId))M.fail('NOTION_TEACHER_MAPPING_REQUIRED',409);
       const s=await resolveStudentMapping({db,student,dataSourceId:cfg.notionDataSourceId,stamp:()=>admin.firestore.FieldValue.serverTimestamp(),verifyPage:studentPageVerifier({token:process.env.TEACHER_PORTAL_NOTION_TOKEN})});
       if(s?.verified!==true||s.dataSourceId!==cfg.notionDataSourceId)M.fail('NOTION_STUDENT_MAPPING_REQUIRED',409);
       return {studentName:student.name,notionTeacherId:M.uuid(t.pageId),notionStudentId:M.uuid(s.pageId)};
@@ -65,15 +90,24 @@ function makeHandler(admin){return async(req,res)=>{
     switch(body.action){
       case 'tracking':result=await require('./tracking').tracking(db,a,body);break;
       case 'init':{
-        const removed=a.trackingOnly?null:await db.collection('portalLessonDeletedDrafts').where('ownerUid','==',a.uid).get();
-        const teachers=(a.admin||a.trackingOnly)?await db.collection('users').where('role','in',['INSTRUCTOR','ADMIN']).limit(1000).get():null;
+        const [teacherLinked,removed,teachers,writerStudents]=await Promise.all([
+          teacherLinkStatus(db,a,cfg,fixture),
+          a.trackingOnly?null:db.collection('portalLessonDeletedDrafts').where('ownerUid','==',a.uid).get(),
+          (a.admin||a.trackingOnly)?db.collection('users').where('role','in',['INSTRUCTOR','ADMIN']).limit(1000).get():null,
+          a.trackingOnly?[]:fixture?[{studentId:fixture.studentId,name:fixture.name,school:fixture.school,grade:''}]:students(db,account)
+        ]);
         const teacherSubjects=new Map();
         if(teachers){for(let i=0;i<teachers.docs.length;i+=100){const part=teachers.docs.slice(i,i+100),profiles=await db.getAll(...part.map(d=>db.collection('userProfiles').doc(d.id)));part.forEach((d,n)=>{const p=profiles[n].data()||{},u=d.data();teacherSubjects.set(d.id,String(p.subject||u.subject||p.department||u.department||'').slice(0,80));});}}
-        result={actor:a,deletedIds:removed?removed.docs.map(d=>d.id):[],verification:!!fixture,students:a.trackingOnly?[]:fixture?[{studentId:fixture.studentId,name:fixture.name,school:fixture.school,grade:''}]:await students(db,account),teachers:teachers?[{uid:a.uid,name:a.name,subject:String(account.profile.subject||account.user.subject||account.profile.department||account.user.department||'').slice(0,80)},...teachers.docs.filter(d=>d.id!==a.uid).map(d=>({uid:d.id,name:String(d.data().name||'강사'),subject:teacherSubjects.get(d.id)||''}))]:[],lessonTypes:M.TYPES,maxFileBytes:M.MAX_FILE};break;
+        result={actor:a,teacherLinked,deletedIds:removed?removed.docs.map(d=>d.id):[],verification:!!fixture,students:writerStudents,teachers:teachers?[{uid:a.uid,name:a.name,subject:String(account.profile.subject||account.user.subject||account.profile.department||account.user.department||'').slice(0,80)},...teachers.docs.filter(d=>d.id!==a.uid).map(d=>({uid:d.id,name:String(d.data().name||'강사'),subject:teacherSubjects.get(d.id)||''}))]:[],lessonTypes:M.TYPES,maxFileBytes:M.MAX_FILE};break;
       }
       case 'syncQueue':result=await service.list(a,{...body,queue:true});break;
       case 'retryBatch':result=await retryBatch(service,a,body.ids);break;
       case 'list':result=await service.list(a,body);break;
+      case 'studentLink':{
+        const draft=await service.load(a,body.id);
+        result={status:await studentLinkHint(db,a,draft,body.studentId,cfg,fixture)};
+        break;
+      }
       case 'get':{
         result=await service.load(a,body.id);delete result.sync;
         const files=await Promise.all(result.content.attachmentIds.map(id=>db.collection(M.COLLECTION).doc(body.id).collection('files').doc(id).get()));
@@ -121,4 +155,4 @@ async function processDraft(admin,id){const db=admin.firestore(),ref=db.collecti
   let target;try{target=pinnedConfig(row);}catch(e){await db.runTransaction(async tx=>{const s=await tx.get(ref);if(s.data()?.status==='submitting'&&!s.data()?.sync?.leaseUntil)tx.update(ref,{status:'sync_failed',lastError:'DESTINATION_REVIEW_REQUIRED',updatedAt:admin.firestore.FieldValue.serverTimestamp()});});return;}
   await worker(admin,target)(id);
 }
-module.exports={makeHandler,drain,students,authorStudents,processDraft,verificationFixture,pinnedConfig};
+module.exports={makeHandler,drain,students,authorStudents,processDraft,verificationFixture,pinnedConfig,teacherLinkStatus,studentLinkHint};
