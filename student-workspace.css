@@ -1,0 +1,817 @@
+/* Student management and the hours consent survey follow the portal's work surface.
+   Use the width left inside the hub and the portal navigation, not the monitor width. */
+.student-admin-modal, #student-calendar-modal, #classlog-audit-modal, .pau-choice-dialog {
+  --sw-ink:#152d50;
+  --sw-body:#304866;
+  --sw-muted:#526983;
+  --sw-action:#1956b6;
+  --sw-active:#eaf2ff;
+  --sw-faint:#f6f9fd;
+  --sw-rule:#dbe4f0;
+  --sw-input:#c6d4e5;
+  --sw-radius:4px;
+  color:var(--sw-body);
+  font-variant-numeric:tabular-nums;
+  accent-color:var(--sw-action);
+  caret-color:var(--sw-action);
+}
+:is(.student-admin-modal,#student-calendar-modal,#classlog-audit-modal,.pau-choice-dialog) :is(button,select,input) {
+  border-radius:var(--sw-radius);
+  font-family:inherit;
+}
+:is(.student-admin-modal,#student-calendar-modal,#classlog-audit-modal,.pau-choice-dialog) :is(button,select):not(:disabled) { cursor:pointer; }
+:is(.student-admin-modal,#student-calendar-modal,#classlog-audit-modal,.pau-choice-dialog) :focus-visible {
+  outline:2px solid var(--sw-action);
+  outline-offset:2px;
+}
+:is(.student-admin-modal,#student-calendar-modal,.pau-choice-dialog) input::placeholder { color:#62748a; opacity:1; }
+:is(.student-admin-modal,#student-calendar-modal,.pau-choice-dialog) ::selection { background:#d1e4ff; color:#123059; }
+:is(.student-admin-modal,#student-calendar-modal,.pau-choice-dialog) button:disabled { cursor:not-allowed; }
+:is(.student-admin-modal,#student-calendar-modal) [hidden] { display:none!important; }
+.home-renewal #dashboard-sidebar .ph-admin-tools>button { border-radius:4px; }
+.home-renewal #dashboard-sidebar .ph-admin-tools>button[aria-current] { border-color:#a7c5ef; }
+.home-renewal #dashboard-sidebar .ph-admin-tools>button[aria-current] .material-icons-round { color:inherit; }
+.home-renewal #ph-page-host:has(:is(.student-admin-modal,#classlog-audit-modal)[style*="display: flex"]) .ph-page-bar button {
+  border-radius:4px; min-height:36px; padding:4px 10px;
+}
+body.home-renewal #ph-page-host>.student-admin-modal.ph-workspace-page>.modal-sheet,
+body.home-renewal #ph-page-host>#classlog-audit-modal>.modal-sheet {
+  background:#fff;
+  border-radius:8px!important;
+  padding:20px 22px!important;
+  min-width:0;
+}
+body.home-renewal #ph-page-host>#student-stats-modal>.modal-sheet { flex:auto; }
+:is(.student-admin-modal,#classlog-audit-modal) .sdb-btn,
+#student-calendar-modal :is(.sc-detail-close,.sc-fee-copy-btn,.sc-month-nav .nav-btn),
+#classlog-audit-modal .cla-toolbar :is(.nav-btn,.refresh-btn) {
+  display:inline-flex; align-items:center; justify-content:center; flex:none;
+  gap:6px; padding:0 12px; min-height:36px; height:auto; line-height:1.35;
+  font-size:13px; font-weight:650; color:var(--sw-body); white-space:nowrap;
+  background:#fff; border:1px solid var(--sw-input); border-radius:var(--sw-radius);
+  transition:background-color .15s,border-color .15s,color .15s; box-shadow:none;
+}
+:is(.student-admin-modal,#classlog-audit-modal) .sdb-btn.icon,
+#student-calendar-modal :is(.sc-detail-close,.sc-month-nav .nav-btn),
+#classlog-audit-modal .cla-toolbar :is(.nav-btn,.refresh-btn) { width:36px; padding:0; }
+:is(.student-admin-modal,#classlog-audit-modal) .sdb-btn.icon[onclick^="close"], #student-calendar-modal .sc-detail-close {
+  background:var(--sw-faint); border-color:transparent; color:var(--sw-muted);
+}
+:is(.student-admin-modal,#classlog-audit-modal) .sdb-btn:hover:not(:disabled),
+#student-calendar-modal :is(.sc-detail-close,.sc-fee-copy-btn,.sc-month-nav .nav-btn):hover,
+#classlog-audit-modal .cla-toolbar :is(.nav-btn,.refresh-btn):hover {
+  background:var(--sw-active); color:var(--sw-action); border-color:#a4bfec; transform:none;
+}
+:is(.student-admin-modal,#classlog-audit-modal) .sdb-btn:is(.primary,.green) { background:var(--sw-action); border-color:var(--sw-action); color:#fff; }
+:is(.student-admin-modal,#classlog-audit-modal) .sdb-btn:is(.primary,.green):hover:not(:disabled) { color:#fff; background:#124693; border-color:#124693; }
+.student-admin-modal .sdb-btn:disabled { background:#f5f7fa; color:#677b92; border-color:var(--sw-rule); }
+.student-admin-modal :is(.sdb-month,.sdb-per-page,#stats-sort-order) {
+  min-width:0; height:36px; padding:0 9px; border:1px solid var(--sw-input); background:white;
+  color:var(--sw-body); border-radius:var(--sw-radius); font-size:13px; font-weight:600;
+}
+.student-admin-modal .sdb-month { width:158px; }
+.student-admin-modal .sdb-title h3, .student-admin-modal .sdb-topbar>h3, #classlog-audit-modal .cla-head h3 {
+  margin:0; color:var(--sw-ink); font-size:22px!important; line-height:1.4; letter-spacing:-.03em; font-weight:750;
+}
+.student-admin-modal .sdb-title-icon { display:none; }
+.student-admin-modal .sdb-topbar { align-items:center; gap:10px; }
+.student-admin-modal .sdb-title { min-width:0; align-items:center; gap:6px 12px; }
+.student-admin-modal .sdb-refresh-state { font-weight:550; font-size:12px; margin:0; max-width:100%; }
+.student-admin-modal .sdb-refresh-state.ready { color:#287461; }
+.student-admin-modal .sdb-refresh-state.stale { color:#975111; }
+.student-admin-modal .sdb-top-actions { min-width:0; margin-left:auto; gap:8px; }
+.student-admin-modal .sdb-action-count { font-size:11px; border-radius:3px; background:#a8480b; }
+.student-admin-modal .sdb-short { display:none; }
+.student-admin-modal .sdb-tabs,
+#student-calendar-modal .sc-detail-tabs, #classlog-audit-modal #cla-tabbar {
+  display:flex; gap:22px; align-items:stretch; width:100%; min-width:0; max-width:100%;
+  padding:0; margin:8px 0 0; border:0; border-bottom:1px solid var(--sw-rule);
+  border-radius:0; box-shadow:none; background:transparent; overflow:auto; scrollbar-width:thin;
+}
+.student-admin-modal .sdb-tab,
+#student-calendar-modal .sc-detail-tab, #classlog-audit-modal #cla-tabbar .cla-tab {
+  flex:none; display:inline-flex; gap:6px; align-items:center; justify-content:center;
+  padding:0 2px; margin:0; border:0; border-bottom:3px solid transparent; border-radius:0;
+  color:var(--sw-muted); min-height:43px; font-size:14px; font-weight:600; white-space:nowrap;
+  background:none; box-shadow:none; transition:color .15s,border-color .15s;
+}
+.student-admin-modal .sdb-tab.active,
+#student-calendar-modal .sc-detail-tab.active, #classlog-audit-modal #cla-tabbar .cla-tab.active {
+  color:var(--sw-action); border-bottom-color:var(--sw-action); font-weight:750; background:none; box-shadow:none;
+}
+.student-admin-modal .sdb-tab:hover, #student-calendar-modal .sc-detail-tab:hover,
+#classlog-audit-modal #cla-tabbar .cla-tab:hover { color:var(--sw-action); transform:none; }
+.student-admin-modal .sdb-tab:focus-visible, #student-calendar-modal .sc-detail-tab:focus-visible,
+#classlog-audit-modal #cla-tabbar .cla-tab:focus-visible { outline-offset:-3px; }
+#classlog-audit-modal .cla-head { align-items:center; margin:0; }
+#classlog-audit-modal .cla-controls { margin:10px 0 0; }
+#classlog-audit-modal #cla-tabbar .cla-tab.active::after { content:none; }
+#classlog-audit-modal .cla-dash { padding-top:0; }
+#classlog-audit-modal .cla-summary-cards { border-top:0; padding-block:16px; }
+#classlog-audit-modal .ci-metric:first-child { padding-left:0; }
+#classlog-audit-modal #cla-tabbar { gap:clamp(10px,1.5vw,22px); }
+#classlog-audit-modal .cla-toolbar { margin:0!important; gap:8px; }
+#classlog-audit-modal .cla-toolbar .feature-notion-paused { display:none!important; }
+#classlog-audit-modal .cla-month-title { font-size:18px; font-weight:700; color:var(--sw-ink); }
+#classlog-audit-modal :is(.ci-copy,.cla-copy-btn,.cla-teacher-search-box,.cla-missing-filter,.cla-ranking-filter,.cla-missing-chip) { border-radius:var(--sw-radius); }
+#classlog-audit-modal .cla-head h3>.material-icons-round { font-size:22px; }
+#classlog-audit-modal #cla-tabbar .material-icons-round { font-size:18px; }
+.student-admin-modal :is(.sem-shell,.ssd-shell) .sdb-topbar { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 12px; }
+.student-admin-modal :is(.sem-shell,.ssd-shell) .sdb-topbar>div:first-child { display:contents; }
+.student-admin-modal :is(.sem-shell,.ssd-shell) .sdb-tabs { grid-column:1/-1; grid-row:2; margin-top:2px; }
+.student-admin-modal :is(.sem-shell,.ssd-shell) .sdb-top-actions { grid-row:1; grid-column:2; }
+.student-admin-modal :is(.sem-card,.tsf-panel,.ssd-side-card,.ssd-table-card,.sem-grade-card) {
+  border-radius:6px; box-shadow:none; border-color:var(--sw-rule); background-image:none;
+}
+.student-admin-modal :is(.tsf-layout,.ssd-shell,.sem-shell) button,
+.student-admin-modal :is(.tsf-chip,.tsf-tag,.ssd-search,.ssd-select,.ssd-filter-row input,.ssd-filter-row select) {
+  border-radius:var(--sw-radius); box-shadow:none;
+}
+/* The count groups also filter the list in the movement and withdrawal views. */
+:is(#student-stats-modal,#teacher-student-flow-modal,#student-stop-dashboard-modal,#student-monthly-stats-modal) .sdb-tab { border-radius:0; }
+#teacher-student-flow-modal .sdb-topbar { display:flex; flex-direction:row; justify-content:space-between; }
+#teacher-student-flow-modal .sdb-top-actions { display:flex; width:auto; flex-wrap:nowrap; }
+.tsf-note { margin:12px 0; font-size:13px; line-height:1.55; color:var(--sw-muted); word-break:keep-all; }
+.student-admin-modal :is(.tsf-empty,.ssd-empty) { border:0; border-radius:4px; background:var(--sw-faint); color:var(--sw-muted); font-weight:550; }
+.student-admin-modal :is(.tsf-panel-sub,.sem-card-sub,.ssd-card-sub) { color:var(--sw-muted); font-size:12px; font-weight:500; }
+.student-admin-modal :is(.tsf-panel-title,.sem-card-title,.ssd-card-title) { color:var(--sw-ink); font-size:15px; font-weight:700; }
+.student-admin-modal :is(.ssd-kpis,.tsf-summary-grid,.sem-kpis) {
+  display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); background:var(--sw-rule);
+  gap:1px; border:1px solid var(--sw-rule); border-radius:6px; overflow:hidden; flex-shrink:0;
+}
+.student-admin-modal .tsf-summary-grid { margin-bottom:12px; }
+.student-admin-modal .sem-kpis { grid-template-columns:repeat(4,minmax(0,1fr)); }
+:is(#teacher-student-flow-modal,#student-stop-dashboard-modal,#student-monthly-stats-modal) :is(.tsf-summary-card,.ssd-kpi,.sem-kpi) {
+  display:block; min-width:0; text-align:left; padding:13px 14px; background:#fff; border:0; border-radius:0;
+  color:var(--sw-ink); word-break:keep-all; overflow-wrap:anywhere; transition:background-color .15s,color .15s;
+}
+#student-monthly-stats-modal .sem-kpi { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:4px 10px; }
+#student-monthly-stats-modal .sem-kpi>div:first-child { flex:1 1 115px; }
+#student-monthly-stats-modal .sem-delta { text-align:left; font-weight:650; }
+:is(.tsf-summary-label,.ssd-kpi-label,.sem-kpi-label) { font-size:13px; font-weight:600; }
+:is(.tsf-summary-value,.ssd-kpi-value,.sem-kpi-value) { font-size:25px; font-weight:750; line-height:1.18; margin-block:3px; }
+:is(.tsf-summary-sub,.ssd-kpi-sub,.sem-kpi-sub) { font-size:12px; font-weight:500; color:var(--sw-muted); line-height:1.4; }
+:is(#teacher-student-flow-modal,#student-stop-dashboard-modal) :is(.tsf-summary-card,.ssd-kpi):hover { background:var(--sw-faint); }
+:is(#teacher-student-flow-modal,#student-stop-dashboard-modal) button[aria-pressed=true]:is(.tsf-summary-card,.ssd-kpi) { color:#fff; background:#1c477b; }
+:is(.tsf-summary-card,.ssd-kpi)[aria-pressed=true] :is(.tsf-summary-sub,.ssd-kpi-sub) { color:#dceaff; }
+:is(#teacher-student-flow-modal,#student-stop-dashboard-modal) button:is(.tsf-summary-card,.ssd-kpi):focus-visible { outline-offset:-4px; outline-color:currentColor; }
+.ssd-filter-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:stretch; }
+.ssd-filter-row .ssd-search { min-width:0; color:var(--sw-muted); border-color:var(--sw-input); }
+.ssd-filter-row .ssd-search input { font-weight:500; color:var(--sw-ink); font-size:13px; }
+.ssd-filter-row .ssd-search:focus-within { border-color:var(--sw-action); }
+#student-stop-dashboard-modal .ssd-search input:focus-visible { outline:none; }
+@container (max-width:780px) {
+  .student-admin-modal :is(.tsf-summary-grid,.sem-kpis,.ssd-kpis) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .student-admin-modal :is(.tsf-summary-grid,.ssd-kpis)>:first-child { grid-column:1/-1; }
+  :is(#teacher-student-flow-modal,#student-stop-dashboard-modal,#student-monthly-stats-modal) :is(.tsf-summary-card,.ssd-kpi,.sem-kpi) { padding:9px 11px; }
+  :is(.tsf-summary-label,.ssd-kpi-label,.tsf-summary-value,.ssd-kpi-value) { display:inline; }
+  :is(.tsf-summary-value,.ssd-kpi-value,.sem-kpi-value) { font-size:20px; }
+  :is(.tsf-summary-value,.ssd-kpi-value) { margin-left:5px; }
+  :is(.tsf-summary-sub,.ssd-kpi-sub,.sem-kpi-sub) { font-size:11px; margin-top:2px; }
+  #student-monthly-stats-modal .sem-kpi>div:first-child { flex:auto; }
+}
+@container (max-width:350px) {
+  #student-stop-dashboard-modal .sdb-top-actions { gap:5px; justify-content:space-between; }
+  #student-stop-dashboard-modal .sdb-top-actions .sdb-btn:not(.icon) { padding-inline:9px; font-size:12px; }
+  #student-stop-dashboard-modal .sdb-top-actions .sdb-btn:not(.icon) .material-icons-round { display:none; }
+  #student-stats-modal .sdb-top-actions .sdb-btn:not(.icon) { min-width:42px; }
+}
+#student-stats-modal .sdb-shell, .student-admin-modal>.modal-sheet { container-type:inline-size; }
+#student-stats-modal .sdb-shell { container-name:roster; display:block; height:auto; min-width:0; width:100%; color:var(--sw-ink); }
+#student-stats-modal .sdb-topbar { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:10px; }
+#stats-period-note { align-items:baseline; gap:6px 12px; line-height:1.45; padding:15px 0 10px; font-size:12px; font-weight:500; color:var(--sw-muted); }
+#stats-period-note strong { color:var(--sw-ink); font-size:15px; font-weight:700; }
+#stats-period-note .portal-period-breakdown { margin-left:auto; gap:6px 18px; font-size:13px; }
+.sdb-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); border:1px solid var(--sw-rule); border-radius:6px; overflow:hidden; }
+.sdb-kpi {
+  min-width:0; background:#fff; border:0; padding:12px 18px; text-align:left; position:relative;
+  display:grid; align-items:center; grid-template-columns:auto minmax(0,1fr); gap:3px 10px;
+  color:var(--sw-body); transition:background-color .16s,color .16s;
+}
+#student-stats-modal .sdb-kpi { border-radius:0; }
+.sdb-kpi+.sdb-kpi { border-left:1px solid var(--sw-rule); }
+.sdb-kpi-label { display:flex; align-items:center; gap:3px; font-size:13px; font-weight:600; grid-column:1/-1; }
+.sdb-kpi-label .material-icons-round { font-size:16px; color:var(--sw-muted); }
+.sdb-kpi-value { font-size:26px; line-height:1.16; letter-spacing:-.02em; font-weight:750; color:var(--sw-ink); }
+.sdb-kpi-unit { margin-left:3px; font-size:14px; font-weight:600; }
+.sdb-kpi-sub { text-align:right; font-size:12px; font-weight:550; color:var(--sw-muted); word-break:keep-all; }
+.sdb-kpi[data-stats-mode=gap] .sdb-kpi-value { color:#a24a22; }
+.sdb-kpi:hover { background:var(--sw-faint); color:var(--sw-action); }
+.sdb-kpi.active { color:#fff; background:#1c477b; }
+.sdb-kpi.active .sdb-kpi-sub, .sdb-kpi.active .sdb-kpi-label .material-icons-round { color:#dceaff; }
+#student-stats-modal .sdb-kpi.active .sdb-kpi-value { color:inherit; }
+#student-stats-modal .sdb-kpi:focus-visible { outline-offset:-4px; }
+#student-stats-modal .sdb-kpi.active:focus-visible { outline-color:white; }
+.sdb-filter-card { padding:16px 0 0; }
+.sdb-filter-row { display:flex; align-items:stretch; gap:8px; }
+.sdb-search {
+  flex:1; display:flex; min-width:0; align-items:center; gap:8px; padding:0 10px; min-height:38px;
+  background:#fff; border:1px solid var(--sw-input); border-radius:var(--sw-radius);
+}
+.sdb-search .material-icons-round { font-size:20px; color:var(--sw-muted); }
+.sdb-search input { width:100%; min-width:0; padding:0; border:0; background:none; color:var(--sw-ink); font-size:14px; height:100%; font-weight:500; }
+.sdb-search:focus-within, #student-calendar-modal .sc-search-box:focus-within { border-color:var(--sw-action); outline:1px solid var(--sw-action); }
+#student-stats-modal .sdb-search input:focus, #student-calendar-modal .sc-search-box input:focus { outline:0; }
+.sdb-segment { display:flex; align-items:stretch; border:1px solid var(--sw-input); border-radius:var(--sw-radius); overflow:hidden; }
+#student-stats-modal .sdb-seg-btn {
+  padding:0 16px; min-width:55px; font-size:13px; font-weight:600; background:#fff;
+  border:0; color:var(--sw-body); border-radius:0; white-space:nowrap;
+}
+#student-stats-modal .sdb-seg-btn+.sdb-seg-btn { border-left:1px solid var(--sw-rule); }
+#student-stats-modal .sdb-seg-btn:is(:hover,.active) { color:var(--sw-action); background:var(--sw-active); }
+#student-stats-modal .sdb-seg-btn.active { font-weight:750; }
+#student-stats-modal .sdb-seg-btn:focus-visible { outline-offset:-3px; }
+#student-stats-modal [aria-expanded=true].sdb-btn { color:var(--sw-action); background:var(--sw-active); border-color:#99b7e8; }
+#student-stats-modal [aria-expanded=true].sdb-btn>.material-icons-round:last-child { transform:rotate(180deg); }
+#student-stats-modal #stats-filter-reset { border-color:transparent; padding:0 5px; }
+#stats-detail-filter-count { font-weight:700; color:var(--sw-action); }
+#stats-detail-filter-count:empty { display:none; }
+#student-stats-modal #stats-detail-filters {
+  display:none; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px;
+  margin:10px 0 0; padding:12px; background:var(--sw-faint); border-radius:4px;
+}
+#student-stats-modal #stats-detail-filters.is-expanded { display:grid; }
+#stats-detail-filters :is(button,.filter-select) { min-width:0; width:100%; min-height:40px; padding:7px 10px; border-radius:var(--sw-radius); }
+#stats-detail-filters .pau-filter-copy { flex-direction:row; align-items:center; justify-content:space-between; gap:6px; }
+#stats-detail-filters .pau-filter-copy span { flex:none; font-size:12px; }
+#stats-detail-filters .pau-filter-trigger>.material-icons-round { font-size:17px; }
+.pau-choice-dialog { border-radius:8px; }
+.pau-choice-dialog :is(.pau-search,button.pau-choice-option,.pau-icon-button,.pau-choice-tools button,.pau-choice-footer button) { border-radius:var(--sw-radius); }
+#student-stats-modal .sdb-active-filters { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:10px; }
+#student-stats-modal .sdb-active-filters:empty { display:none; }
+#student-stats-modal .sdb-filter-chip {
+  min-height:28px; height:auto; padding:0 3px 0 9px; font-size:12px; font-weight:600;
+  background:var(--sw-active); color:#174b97; border:0; border-radius:3px; overflow-wrap:anywhere;
+}
+#student-stats-modal .sdb-filter-chip button { min-width:25px; min-height:26px; align-items:center; justify-content:center; }
+#student-stats-modal .sdb-filter-chip.hint { background:transparent; color:var(--sw-muted); }
+.sdb-results { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; padding:12px 0 8px; min-height:52px; }
+.sdb-results-title { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 7px; margin-right:auto; }
+#stats-view-title { font-size:16px; font-weight:720; }
+#stats-footer-total { font-size:15px; color:var(--sw-action); font-weight:700; }
+#stats-kpi-filtered-sub { font-size:12px; color:var(--sw-muted); }
+#student-stats-modal .pau-sort-label { margin-left:0; color:var(--sw-muted); }
+#student-stats-modal #stats-sort-order { height:32px; min-height:32px; border-color:transparent; padding:0 3px; }
+#student-stats-modal #stats-summary-toggle { display:none; }
+.sdb-main { display:grid; grid-template-columns:minmax(0,1fr) 250px; grid-template-areas:"list side"; align-items:start; gap:24px; }
+.sdb-list { grid-area:list; min-width:0; }
+.sdb-table-card { container:student-table / inline-size; }
+.sdb-table-head, .sdb-row {
+  display:grid; align-items:center; min-width:0; column-gap:10px; padding:9px 10px; font-size:13px;
+  line-height:1.45; color:var(--sw-body);
+  grid-template-columns:24px minmax(0,1.36fr) minmax(0,1fr) minmax(0,2fr) minmax(0,.58fr) minmax(0,1.19fr) minmax(0,.97fr) 75px 34px;
+}
+.mode-lessons :is(.sdb-table-head,.sdb-row) { grid-template-columns:34px 1.35fr 1fr .7fr .65fr 1.18fr 1fr .74fr 36px; }
+.mode-attendance :is(.sdb-table-head,.sdb-row), .mode-gap :is(.sdb-table-head,.sdb-row) { grid-template-columns:34px 1.32fr 1fr 1fr 1.58fr 1.08fr .94fr 74px 34px; }
+.sdb-table-head {
+  position:sticky; top:0; z-index:3; min-height:40px; font-size:12px; font-weight:650; color:#405675;
+  background:#f1f5fa; border-block:1px solid var(--sw-rule);
+}
+.sdb-table-head>div:last-child { text-align:center; }
+.sdb-row { min-height:62px; border-bottom:1px solid #e5ebf3; cursor:pointer; transition:background-color .15s; }
+.sdb-row>div { min-width:0; overflow-wrap:anywhere; }
+.sdb-row:hover,.sdb-row:focus-within { background:var(--sw-faint); }
+.sdb-row:has(.sdb-check:checked) { background:#edf5ff; }
+.sdb-check { width:16px; height:16px; margin:0; display:block; cursor:pointer; }
+.sdb-student-main { display:flex; flex-direction:column; align-items:flex-start; gap:3px; }
+.sdb-student-name {
+  display:flex; align-items:center; padding:0; border:0; background:none; font-size:14px;
+  font-weight:700; color:var(--sw-ink); line-height:1.4; text-align:left; overflow-wrap:anywhere;
+}
+.sdb-row:is(:hover,:focus-within) .sdb-student-name { color:var(--sw-action); }
+.sdb-student-meta { word-break:keep-all; overflow-wrap:anywhere; text-wrap:pretty; color:var(--sw-muted); font-size:12px; line-height:1.4; }
+.sdb-teacher-wrap,.sdb-subject-wrap { display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; }
+.sdb-teacher-chip { color:var(--sw-body); font-weight:600; }
+#student-stats-modal .portal-teacher-label, #student-calendar-modal :is(.sc-detail-class,.sc-rank-name) .portal-teacher-label {
+  display:inline; padding:0; color:inherit; font-weight:inherit; background:none; border-radius:0;
+}
+#student-stats-modal :is(.sdb-row,.sdb-side) :is(.portal-entity-icon,.portal-entity-fallback),
+#student-calendar-modal :is(.sc-day-lesson,.sc-detail-class,.sc-mini-legend,.sc-rank-name) :is(.portal-entity-icon,.portal-entity-fallback) { display:none; }
+.sdb-more-chip { color:var(--sw-muted); font-size:12px; font-weight:600; }
+.sdb-subject-chip { display:inline-flex; gap:4px; align-items:center; white-space:nowrap; font-size:12px; }
+.sdb-subject-chip::before { content:""; width:6px; height:6px; background:var(--subject,#788ba5); border-radius:2px; }
+.sdb-subject-chip.kor { --subject:#d88033; }
+.sdb-subject-chip.eng { --subject:#8a65c4; }
+.sdb-subject-chip.math { --subject:#3775cc; }
+.sdb-subject-chip.social { --subject:#c05283; }
+.sdb-subject-chip.sci { --subject:#289568; }
+.sdb-recent.old { color:#90501b; }
+.sdb-count-cell { display:flex; align-items:center; gap:8px; color:#174d9e; font-weight:650; white-space:nowrap; }
+.sdb-mini-bar,.sdb-side-bar { background:#e5edf7; height:4px; border-radius:1px; }
+.sdb-mini-bar { flex:1; max-width:62px; }
+.sdb-mini-fill,.sdb-side-fill { height:100%; border-radius:1px; background:#5384cc; }
+.sdb-risk { display:inline-flex; white-space:nowrap; font-size:12px; font-weight:650; align-items:center; padding:3px 6px; border-radius:3px; }
+.sdb-risk.normal { color:#48607c; background:#f0f4f9; }
+.sdb-risk.excellent { color:#12674e; background:#e6f7ef; }
+.sdb-risk.gap { color:#8b4c16; background:#fff2da; }
+.sdb-risk.makeup { color:#a13941; background:#fff0f0; }
+.sdb-icon-btn { display:grid; place-items:center; color:var(--sw-muted); background:none; padding:0; border:0; width:34px; height:34px; }
+.sdb-icon-btn .material-icons-round { font-size:20px; }
+.sdb-icon-btn:hover,.sdb-row:hover .sdb-icon-btn { color:var(--sw-action); background:var(--sw-active); }
+.sdb-rank-badge { font-weight:650; color:var(--sw-muted); font-size:12px; }
+.sdb-empty { font-size:13px; text-align:center; color:var(--sw-muted); padding:20px 0; }
+.sdb-table-card .sdb-empty { padding:54px 12px; }
+.sdb-empty button { margin-left:10px; }
+.sdb-side { grid-area:side; min-width:0; padding:0 0 0 20px; border-left:1px solid var(--sw-rule); }
+#student-stats-modal .sdb-side-title { display:flex; justify-content:space-between; align-items:center; min-height:40px; padding:0; color:var(--sw-ink); font-size:15px; font-weight:700; }
+.sdb-edit-filters { display:block; padding:6px 0; border:0; color:var(--sw-action); font-size:12px; background:none; font-weight:600; }
+.sdb-edit-filters:hover { text-decoration:underline; text-underline-offset:3px; }
+.sdb-side-card { border-top:1px solid var(--sw-rule); padding:15px 0; }
+.sdb-side-head,.sdb-rank,.sdb-legend-row,.sdb-risk-item { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.sdb-side-head { margin-bottom:10px; font-size:13px; color:var(--sw-ink); font-weight:700; }
+.sdb-side-head>span+span,.sdb-risk-item small { color:var(--sw-muted); font-size:12px; font-weight:500; }
+.sdb-rank { margin:10px 0 0; font-size:12px; color:var(--sw-body); font-weight:600; }
+.sdb-rank>div { flex:1; min-width:0; overflow-wrap:anywhere; }
+.sdb-rank-num { color:var(--sw-action); }
+.sdb-side-bar { margin-top:4px; }
+.sdb-legend-row { font-size:12px; min-height:24px; color:var(--sw-body); }
+.sdb-legend-row strong { min-width:31px; text-align:right; }
+.sdb-legend-row span:nth-child(2) { margin-right:auto; }
+.sdb-dot { width:7px; height:7px; border-radius:2px; }
+.sdb-risk-item { width:100%; background:none; color:var(--sw-body); text-align:left; font-size:13px; padding:4px 0; border:0; min-height:36px; }
+.sdb-risk-item:hover { color:var(--sw-action); background:var(--sw-faint); }
+.sdb-risk-item>span:first-child { overflow-wrap:anywhere; }
+.sdb-footer { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; padding:15px 0 5px; }
+.sdb-footer-mid { display:flex; gap:2px; }
+.sdb-page-btn { border:0; width:32px; height:32px; font-size:13px; background:#fff; color:var(--sw-body); font-weight:600; }
+.sdb-page-btn:hover:not(:disabled) { background:var(--sw-active); color:var(--sw-action); }
+.sdb-page-btn.active { background:var(--sw-action); color:white; }
+.sdb-page-btn:disabled { color:#9cabbc; }
+.sdb-page-btn[aria-label] { font-size:19px; }
+#student-stats-modal .sdb-loading-card { border:0; background:none; box-shadow:none; }
+#student-stats-modal[aria-busy=true] :is(.sdb-kpis,.sdb-filter-card,.sdb-results,.sdb-footer,.sdb-table-head) { display:none; }
+#student-stats-modal[aria-busy=true] .sdb-main { display:block; }
+#student-stats-modal[aria-busy=true] .sdb-side { display:none; }
+
+@container roster (max-width:1160px) {
+  .sdb-main { grid-template-columns:minmax(0,1fr); grid-template-areas:"side" "list"; row-gap:0; }
+  .sdb-side { padding:0; display:none; border:0; }
+  .sdb-side.is-open { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:18px; margin-bottom:12px; }
+  #student-stats-modal .sdb-side-title { grid-column:1/-1; }
+  #student-stats-modal #stats-summary-toggle { display:inline-flex; min-height:32px; padding:0 8px; font-size:12px; }
+  .sdb-kpi { padding:12px; }
+}
+@container roster (max-width:900px) {
+  .sdb-kpi { grid-template-columns:minmax(0,1fr); }
+  .sdb-kpi-sub { text-align:left; }
+  .sdb-kpi-sub:empty { display:none; }
+  #student-stats-modal #stats-detail-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .sdb-title { flex-wrap:wrap; }
+}
+@container student-table (min-width:700px) and (max-width:900px) {
+  .sdb-table-head, .sdb-row { gap:6px; padding-inline:7px; font-size:12px; }
+  .mode-students :is(.sdb-table-head,.sdb-row) {
+    grid-template-columns:22px minmax(0,1.2fr) minmax(0,.8fr) minmax(0,1.55fr) 54px minmax(0,1fr) 56px 66px 34px;
+  }
+  .sdb-student-name { font-size:13px; }
+  .sdb-mini-bar { display:none; }
+  .sdb-subject-wrap { gap:2px 5px; }
+  .sdb-subject-chip { gap:3px; }
+}
+@container student-table (max-width:699.98px) {
+  .sdb-table-head { display:none; }
+  .mode-students .sdb-table-head { display:flex; padding:0 6px; background:var(--sw-faint); }
+  .mode-students .sdb-table-head>div:not(:first-child) { display:none; }
+  .mode-students .sdb-table-head>div:first-child { display:flex; gap:8px; align-items:center; }
+  .mode-students .sdb-table-head>div:first-child::after { content:"현재 페이지 전체 선택"; }
+  .sdb-table-card .sdb-row {
+    grid-template-columns:24px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 38px;
+    grid-template-areas:"num name name status go" ". col3 col4 col5 ." ". col6 col7 col7 .";
+    padding:12px 6px; gap:8px 10px; align-items:center;
+  }
+  .sdb-row>div:nth-child(1) { grid-area:num; }
+  .sdb-row>div:nth-child(2) { grid-area:name; }
+  .sdb-row>div:nth-child(3) { grid-area:col3; }
+  .sdb-row>div:nth-child(4) { grid-area:col4; }
+  .sdb-row>div:nth-child(5) { grid-area:col5; }
+  .sdb-row>div:nth-child(6) { grid-area:col6; }
+  .sdb-row>div:nth-child(7) { grid-area:col7; }
+  .sdb-row>div:nth-child(8) { grid-area:status; text-align:right; }
+  .sdb-row>div:nth-child(9) { grid-area:go; }
+  .sdb-row>div:nth-child(n+3):nth-child(-n+7) { display:block; align-self:start; }
+  .sdb-row>div:nth-child(n+3):nth-child(-n+7)::before, .mode-lessons .sdb-row>div:nth-child(8)::before {
+    content:attr(data-label); display:block; color:var(--sw-muted); font-size:11px; font-weight:550; margin-bottom:1px;
+  }
+  .sdb-table-card.mode-students .sdb-row { grid-template-areas:"num name name status go" ". col3 col6 col7 ." ". col4 col4 col5 ."; }
+  .sdb-student-main { gap:4px 10px; flex-direction:row; align-items:center; flex-wrap:wrap; }
+  .sdb-student-name { font-size:15px; }
+  .sdb-check { width:18px; height:18px; }
+  .sdb-mini-bar { display:none; }
+  .sdb-icon-btn { width:38px; height:38px; }
+}
+@container roster (min-width:700px) and (max-width:865px) {
+  #student-stats-modal .sdb-top-actions { gap:6px; }
+  #student-stats-modal .sdb-month { width:140px; }
+  #student-stats-modal .sdb-btn:not(.icon) { padding-inline:8px; }
+  #student-stats-modal .sdb-seg-btn { padding-inline:12px; min-width:46px; }
+}
+@container roster (max-width:699.98px) {
+  #student-stats-modal .sdb-topbar { grid-template-columns:minmax(0,1fr) auto; }
+  #student-stats-modal .sdb-top-actions { grid-row:2; grid-column:1/-1; width:100%; display:flex; gap:6px; }
+  #student-stats-modal .sdb-month { width:auto; flex:1; }
+  #student-stats-modal .sdb-btn:not(.icon) { padding-inline:8px; }
+  #student-stats-modal .sdb-filter-row:first-child { display:grid; grid-template-columns:minmax(0,1fr) auto auto; }
+  #student-stats-modal .sdb-filter-row .sdb-search { grid-column:1/-1; }
+  .sdb-segment .sdb-seg-btn { flex:auto; }
+  #student-stats-modal .sdb-seg-btn { padding:0 5px; min-width:0; }
+  .student-admin-modal .sdb-tabs { gap:18px; }
+  .student-admin-modal .sdb-tab { font-size:13px; }
+  .sdb-results { gap:6px; }
+  .sdb-footer { justify-content:space-between; }
+  .sdb-footer-mid { flex-basis:100%; justify-content:center; order:3; }
+}
+@container roster (max-width:560px) {
+  .sdb-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .sdb-kpi { padding:8px 12px; gap:2px 5px; grid-template-columns:auto minmax(0,1fr); }
+  .sdb-kpi:nth-child(3) { border-left:0; }
+  .sdb-kpi:nth-child(n+3) { border-top:1px solid var(--sw-rule); }
+  .sdb-kpi-value { font-size:21px; }
+  .sdb-kpi-unit { font-size:12px; }
+  .sdb-kpi-sub { font-size:11px; text-align:right; }
+  #stats-period-note { gap:3px 8px; padding-top:10px; }
+  #stats-period-note .portal-period-breakdown { margin:0; }
+  #student-stats-modal .sdb-top-actions { display:grid; grid-template-columns:minmax(0,1fr) 38px auto auto; gap:5px; }
+  #student-stats-modal .sdb-month { width:100%; padding-inline:6px; }
+  #student-stats-modal .sdb-top-actions .icon { width:100%; }
+  #student-stats-modal .sdb-top-actions .sdb-btn { gap:4px; padding-inline:7px; }
+  #student-stats-modal .sdb-top-actions .sdb-long { display:none; }
+  #student-stats-modal .sdb-top-actions .sdb-short { display:inline; }
+  #student-stats-modal .sdb-filter-row:first-child { grid-template-columns:minmax(0,1fr) auto; gap:6px; }
+  #student-stats-modal .sdb-filter-row .sdb-search { grid-column:1; }
+  #student-stats-modal .sdb-filter-row .sdb-segment { grid-row:2; grid-column:1; }
+  #student-stats-modal #stats-filter-reset { grid-row:1; grid-column:2; }
+  #student-stats-modal #stats-filter-toggle { grid-row:2; grid-column:2; padding:0 6px; gap:3px; }
+  #stats-filter-toggle>.material-icons-round:first-child { display:none; }
+  #student-stats-modal #stats-detail-filters { padding:7px; gap:6px; }
+  #stats-detail-filters .pau-filter-copy { flex-direction:column; align-items:flex-start; gap:1px; }
+  #stats-detail-filters button { padding-inline:7px; min-height:48px; }
+  #stats-detail-filters button>.material-icons-round:first-child { display:none; }
+  #student-stats-modal :is(.sdb-btn,.sdb-month,.sdb-per-page), #student-stats-modal .sdb-search { min-height:39px; }
+  #student-stats-modal .sdb-search input { font-size:16px; }
+  #student-stats-modal .sdb-results { min-height:44px; padding:7px 0 5px; }
+  #student-stats-modal .sdb-results-title { gap:4px; }
+  #student-stats-modal .sdb-tabs { margin-top:4px; }
+  #student-stats-modal .pau-sort-label label { display:none; }
+  #student-stats-modal #stats-sort-order { font-size:12px; max-width:110px; }
+  #student-stats-modal .sdb-page-btn { width:36px; height:38px; }
+  .sdb-footer { gap:8px; }
+  .sdb-side.is-open { grid-template-columns:1fr; }
+  .sdb-filter-card { padding-top:12px; }
+}
+@container student-table (max-width:510px) {
+  .sdb-table-card .sdb-row { padding:10px 4px; grid-template-columns:22px minmax(0,1fr) auto 36px;
+    grid-template-areas:"num name status go" "col3 col3 col4 col4" "col5 col5 col5 col5" "col6 col6 col7 col7"; gap:7px; }
+  .sdb-table-card.mode-students .sdb-row { grid-template-areas:"num name status go" "col3 col3 col7 col7" "col6 col6 col5 col5" "col4 col4 col4 col4"; }
+  .sdb-student-main { display:grid; gap:1px; }
+  .sdb-row>div:nth-child(n+3):nth-child(-n+7) { display:flex; gap:5px; align-items:baseline; flex-wrap:wrap; font-size:12px; white-space:normal; }
+  .sdb-row>div:nth-child(n+3):nth-child(-n+7)::before { flex:none; }
+  .sdb-row>div.sdb-count-cell { display:flex; }
+  .sdb-teacher-wrap,.sdb-subject-wrap { gap:3px 7px; }
+  .sdb-student-meta { line-height:1.4; }
+}
+@container roster (max-width:350px) {
+  #student-stats-modal .sdb-title h3 { font-size:19px!important; }
+  #student-stats-modal .sdb-top-actions .sdb-btn:not(.icon) .material-icons-round { display:none; }
+  #student-stats-modal .sdb-btn:not(.icon),#student-stats-modal .sdb-seg-btn { font-size:12px; padding-inline:3px; }
+  #student-stats-modal #stats-filter-toggle>.material-icons-round { display:none; }
+  .sdb-kpi { padding:8px; grid-template-columns:minmax(0,1fr); }
+  .sdb-kpi-sub { text-align:left; }
+  .sdb-kpi-label { font-size:12px; }
+  #student-stats-modal .sdb-page-btn { width:30px; }
+  #student-stats-modal .sdb-per-page { font-size:12px; padding-inline:4px; }
+  #student-stats-modal .sdb-footer-left .material-icons-round,
+  #student-stats-modal #stats-summary-toggle .sdb-long { display:none; }
+  #student-stats-modal #stats-summary-toggle { padding-inline:5px; gap:3px; }
+  #student-stats-modal #stats-summary-toggle .sdb-short { display:inline; }
+  #student-stats-modal .sdb-results-title { font-size:13px; }
+  #student-stats-modal #stats-sort-order { max-width:94px; }
+}
+@container (max-width:465px) {
+  .student-admin-modal .sdb-tabs { justify-content:space-between; column-gap:4px; }
+  .student-admin-modal .sdb-tab { padding-inline:1px; font-size:12px; }
+  .student-admin-modal .sdb-tab .sdb-long { display:none; }
+  .student-admin-modal .sdb-tab .sdb-short { display:inline; }
+}
+@media (max-width:767px) {
+  body.home-renewal #ph-page-host>:is(.student-admin-modal,#classlog-audit-modal).ph-workspace-page>.modal-sheet { padding:12px!important; }
+  .student-admin-modal :is(.sem-shell,.ssd-shell) .sdb-topbar { display:flex; gap:8px; align-items:stretch; }
+  .student-admin-modal :is(.sem-shell,.ssd-shell) .sdb-top-actions { display:flex; flex-wrap:wrap; width:100%; }
+  .student-admin-modal :is(.sem-shell,.ssd-shell) .sdb-tabs { order:3; }
+  .student-admin-modal .sdb-title h3, .student-admin-modal .sdb-topbar>h3, #classlog-audit-modal .cla-head h3 { font-size:19px!important; }
+  #student-calendar-modal .sc-detail-tabs, #classlog-audit-modal #cla-tabbar { gap:10px; justify-content:space-between; }
+  #classlog-audit-modal .cla-toolbar { display:flex; justify-content:flex-start; }
+  #classlog-audit-modal .cla-month-title { font-size:16px; min-width:0; }
+  #classlog-audit-modal #cla-tabbar .cla-tab { font-size:12px; padding-inline:0; }
+  #classlog-audit-modal #cla-tabbar .cla-tab .material-icons-round { display:none; }
+}
+
+
+/* Student detail. The selected date stays below the grid on phones, ahead of month analysis. */
+#student-calendar-modal { padding:0; background:rgba(18,39,67,.26); }
+#student-calendar-modal .modal-sheet {
+  width:min(100%,1840px); height:100dvh; margin:auto; border:0; border-radius:0;
+  padding:16px 22px 12px; box-shadow:none; color:var(--sw-ink); overscroll-behavior:contain;
+}
+#student-calendar-modal .sc-detail-header {
+  display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center;
+  gap:22px; margin:0; flex:none; background:white; z-index:6;
+}
+#student-calendar-modal .sc-title-block { display:flex; align-items:center; gap:3px 12px; min-width:0; flex-wrap:wrap; }
+#student-calendar-modal .sc-student-meta { padding:0; border:0; background:none; color:var(--sw-muted); font-size:14px; font-weight:550; }
+#sc-student-heading { margin:0; color:var(--sw-ink); font-size:21px; font-weight:750; line-height:1.4; overflow-wrap:anywhere; }
+#student-calendar-modal #sc-period-note {
+  align-items:center; gap:4px 12px; line-height:1.5; color:var(--sw-muted);
+  border-left:1px solid var(--sw-rule); padding:0 0 0 20px; font-size:13px;
+}
+#sc-period-note strong { color:var(--sw-body); font-weight:600; font-size:13px; }
+#sc-period-note>span { color:var(--sw-ink); font-weight:700; }
+#sc-period-note .portal-period-breakdown { display:flex; gap:14px; align-items:center; margin-left:auto; font-size:13px; }
+#sc-period-note button { color:var(--sw-muted); border:0; background:none; min-height:32px; padding:0; text-decoration:underline; text-decoration-color:#b4c6de; text-underline-offset:4px; }
+#sc-period-note button:hover { color:var(--sw-action); }
+#sc-period-note [aria-current] { color:var(--sw-action); font-weight:700; }
+#student-calendar-modal .sc-detail-tabs { flex:none; }
+#student-calendar-modal .sc-detail-tab .material-icons-round { font-size:18px; }
+#student-calendar-modal .sc-tab-count { border-radius:3px; }
+#student-calendar-modal .sc-top-layout { margin:0; }
+#student-calendar-modal .sc-teacher-focus-panel { margin-top:10px; border-radius:4px; }
+#student-calendar-modal :is(.sc-weekly-nav,.sc-mini-day,.sc-slms-filter,.sc-slms-refresh,.sc-synchro-group,.ts-chip,.sc-analysis-item,.sc-teacher-day-btn,.sc-teacher-focus-close,.sc-choice-option) {
+  border-radius:var(--sw-radius); box-shadow:none;
+}
+#student-calendar-modal :is(.sc-weekly-shell,.sc-slms-shell,.sc-synchro-shell) { margin-top:14px; }
+#student-calendar-modal :is(.sc-weekly-side,.sc-weekly-main,.sc-slms-hero,.sc-slms-card,.sc-slms-stat,.sc-slms-readonly,.sc-slms-mark) {
+  box-shadow:none; border-radius:5px; background-image:none;
+}
+.sc-toolbar, .sc-month-nav, .sc-calendar-tools, .sc-search-box, .sc-time-toggle { display:flex; align-items:center; min-width:0; }
+.sc-toolbar { gap:20px; padding:13px 0; flex:none; }
+.sc-month-nav { gap:8px; flex:none; }
+#sc-title { min-width:92px; text-align:center; font-size:18px; font-weight:720; color:var(--sw-ink); letter-spacing:-.02em; }
+#student-calendar-modal .sc-month-nav button { border-color:var(--sw-rule); color:var(--sw-body); }
+.sc-calendar-tools { gap:6px 16px; flex:auto; flex-wrap:wrap; justify-content:flex-end; }
+.sc-search-box { width:clamp(160px,17vw,250px); gap:6px; padding-inline:9px 5px; }
+.sc-search-box, #student-calendar-modal .sc-type-select {
+  height:36px; background:#fff; border-radius:var(--sw-radius); border:1px solid var(--sw-input);
+  color:var(--sw-body); font-size:13px; font-weight:550;
+}
+.sc-search-box .material-icons-round,#student-calendar-modal .sc-fee-copy-btn .material-icons-round { font-size:18px; }
+.sc-search-box input { flex:auto; min-width:0; width:100%; border:0; background:none; font-size:13px; font-weight:500; padding:0; height:100%; color:var(--sw-ink); }
+.sc-search-clear { display:none; background:transparent; padding:0; border:0; color:var(--sw-muted); width:28px; height:28px; flex:none; }
+.sc-search-box.has-value .sc-search-clear { display:grid; place-items:center; }
+.sc-search-clear:hover { color:var(--sw-action); background:var(--sw-active); }
+.sc-type-select { padding:0 9px; }
+.sc-time-toggle { color:var(--sw-body); gap:6px; min-height:34px; white-space:nowrap; font-size:13px; font-weight:550; cursor:pointer; }
+.sc-time-toggle:has(:checked) { color:var(--sw-action); font-weight:700; }
+.sc-time-toggle input { margin:0; width:15px; height:15px; cursor:pointer; }
+#student-calendar-modal .sc-fee-copy-btn { color:var(--sw-action); border-color:#bacfeb; }
+#student-calendar-modal .sc-main-layout {
+  flex:1 1 auto; min-height:0; overflow:hidden; gap:18px; align-items:stretch;
+  grid-template-columns:minmax(0,1fr) clamp(278px,18vw,318px); grid-template-rows:minmax(0,1fr);
+}
+#student-calendar-modal .sc-calendar-pane, #student-calendar-modal .sc-analysis-pane {
+  min-height:0; overflow:auto; overscroll-behavior:contain; scroll-padding-top:31px;
+}
+.sc-calendar-pane { container:lesson-grid / inline-size; }
+#student-calendar-modal .sc-analysis-pane { border-left:1px solid var(--sw-rule); padding:0 4px 0 18px; }
+#student-calendar-modal #sc-grid {
+  display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); grid-auto-rows:auto;
+  gap:0; width:100%; margin:0; padding:0; overflow:visible; border-left:1px solid var(--sw-rule);
+}
+#sc-grid .cal-head {
+  position:sticky; top:0; z-index:2; background:#f2f6fb; font-weight:650; color:var(--sw-muted);
+  padding:6px 0; line-height:1.3; font-size:12px; border-block:1px solid var(--sw-rule);
+}
+#sc-grid .cal-head:nth-child(7) { border-right:1px solid var(--sw-rule); }
+#sc-grid .cal-head:first-child, #sc-grid .weekend-sun .sc-day-num { color:#a63b46!important; }
+#sc-grid .cal-head:nth-child(7), #sc-grid .weekend-sat .sc-day-num { color:var(--sw-action)!important; }
+#student-calendar-modal #sc-grid .cal-day {
+  align-items:stretch; min-width:0; text-align:left; line-height:1.4; min-height:88px; width:100%; height:auto;
+  padding:5px; gap:4px; overflow:visible; border-radius:0; color:var(--sw-ink)!important;
+  background:white!important; border:0!important; border-bottom:1px solid var(--sw-rule)!important;
+  border-right:1px solid var(--sw-rule)!important; box-shadow:none; transform:none;
+  transition:background-color .12s; font-weight:600;
+}
+#student-calendar-modal #sc-grid .cal-day.out-month { background:#fafbfd!important; cursor:default; }
+#student-calendar-modal #sc-grid .out-month .sc-day-num { color:#8a99ae!important; font-weight:500; }
+#student-calendar-modal #sc-grid .cal-day.today .sc-day-num { text-decoration:underline; text-underline-offset:3px; text-decoration-thickness:2px; }
+#student-calendar-modal #sc-grid button.cal-day:hover { background:var(--sw-faint)!important; }
+#student-calendar-modal #sc-grid .cal-day.sc-focus-day { box-shadow:0 0 0 2px #27956a inset!important; background:#f2fcf7!important; }
+#student-calendar-modal #sc-grid .cal-day.sc-teacher-focus-day { box-shadow:0 0 0 2px #c4892a inset!important; background:#fffaf0!important; }
+#student-calendar-modal #sc-grid button.cal-day.selected { background:#eff6ff!important; box-shadow:0 0 0 2px var(--sw-action) inset!important; }
+#student-calendar-modal #sc-grid button.cal-day:focus-visible { outline:2px solid #112e57; outline-offset:-4px; }
+.sc-day-num-row { display:flex; align-items:baseline; min-width:0; justify-content:space-between; gap:2px; padding:0 3px; }
+.sc-day-num { font-size:14px; font-weight:700; }
+.sc-day-total { font-size:12px; color:#215793; font-weight:700; }
+.sc-day-lessons { display:grid; gap:3px; }
+#student-calendar-modal .sub-math { --sc-text:#164d9c; --sc-bg:#edf4ff; }
+#student-calendar-modal .sub-korean { --sc-text:#904512; --sc-bg:#fff4e9; }
+#student-calendar-modal .sub-english { --sc-text:#614197; --sc-bg:#f5f1fd; }
+#student-calendar-modal .sub-social { --sc-text:#963b6d; --sc-bg:#fbf0f6; }
+#student-calendar-modal .sub-science { --sc-text:#146246; --sc-bg:#eaf8f1; }
+#student-calendar-modal .sub-default { --sc-text:#475a72; --sc-bg:#eef3f9; }
+.sc-day-lesson { display:block; min-width:0; background:var(--sc-bg); color:var(--sw-body); border-radius:2px; padding:4px 6px; }
+.sc-day-lesson-row {
+  display:grid; gap:1px 6px; align-items:baseline; line-height:1.4; font-size:12px; font-weight:550;
+  grid-template-columns:auto auto minmax(0,1fr) auto; grid-template-areas:"subject type teacher hours";
+}
+#student-calendar-modal .sc-day-subject { grid-area:subject; background:transparent; color:var(--sc-text); font-weight:700; }
+.sc-day-type { grid-area:type; color:var(--sw-muted); font-size:11px; }
+.sc-day-teacher { grid-area:teacher; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.sc-day-time { grid-area:hours; font-weight:650; text-align:right; }
+.sc-day-clock { display:none; grid-area:clock; color:var(--sw-muted); font-size:11px; }
+.show-time-range .sc-day-lesson-row { grid-template-areas:"subject type teacher hours" "clock clock clock clock"; }
+.show-time-range .sc-day-clock { display:block; }
+.sc-day-lesson.status-absent { background:#f0f2f5; color:#586372; }
+#student-calendar-modal .sc-day-lesson.status-absent :is(.sc-day-subject,.sc-day-type) { color:#586372; }
+.sc-day-lesson.status-cancel { background:#fff0ed; }
+.sc-day-lesson.status-cancel :is(.sc-day-type,.sc-day-time) { color:#a33630; }
+.sc-day-lesson:is(.status-makeup,.status-supplement) .sc-day-type { color:#865017; font-weight:700; }
+.sc-day-lesson.projected { outline:1px dashed #75a89e; outline-offset:-1px; }
+.sc-day-lesson.projected .sc-day-type { color:#116e5b; }
+@container lesson-grid (max-width:1190px) {
+  .sc-day-lesson-row, .show-time-range .sc-day-lesson-row { grid-template-columns:auto minmax(0,1fr) auto; grid-template-areas:"subject type hours" "teacher teacher teacher"; gap:1px 4px; }
+  .show-time-range .sc-day-lesson-row { grid-template-areas:"subject type hours" "teacher teacher teacher" "clock clock clock"; }
+  .sc-day-lesson { padding:3px 4px; }
+  .sc-day-teacher { font-size:11px; }
+}
+@container lesson-grid (max-width:885px) {
+  #student-calendar-modal #sc-grid .cal-day { padding:4px; }
+  .sc-day-lesson-row { font-size:11px; }
+  .sc-day-type { white-space:normal; overflow-wrap:anywhere; }
+  .sc-day-lesson.status-cancel .sc-day-lesson-row, .sc-day-lesson.projected .sc-day-lesson-row { grid-template-areas:"subject type type" "teacher teacher hours"; }
+  .show-time-range :is(.sc-day-lesson.status-cancel,.sc-day-lesson.projected) .sc-day-lesson-row { grid-template-areas:"subject type type" "teacher teacher hours" "clock clock clock"; }
+}
+@container lesson-grid (max-width:720px) {
+  #student-calendar-modal #sc-grid .cal-day { min-height:66px; padding:3px; gap:3px; }
+  .sc-day-lesson-row, .show-time-range .sc-day-lesson-row,
+  #student-calendar-modal .sc-day-lesson:is(.status-cancel,.projected) .sc-day-lesson-row {
+    grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"subject hours"; gap:1px 2px;
+  }
+  .sc-day-type,.sc-day-teacher { display:none; }
+  .show-time-range .sc-day-lesson-row, #student-calendar-modal.show-time-range .sc-day-lesson:is(.status-cancel,.projected) .sc-day-lesson-row { grid-template-areas:"subject hours" "clock clock"; }
+  .sc-day-clock { overflow-wrap:anywhere; }
+}
+@container lesson-grid (max-width:525px) {
+  #student-calendar-modal #sc-grid .cal-day { padding:3px 2px; }
+  .sc-day-num-row { flex-direction:column; align-items:center; padding:0; gap:0; }
+  .sc-day-total { font-size:11px; }
+  .sc-day-lesson { padding:2px 0; text-align:center; }
+  .sc-day-lesson-row, .show-time-range .sc-day-lesson-row,
+  #student-calendar-modal .sc-day-lesson:is(.status-cancel,.projected) .sc-day-lesson-row,
+  #student-calendar-modal.show-time-range .sc-day-lesson:is(.status-cancel,.projected) .sc-day-lesson-row {
+    display:flex; flex-direction:column; align-items:center; font-size:11px;
+  }
+  .sc-day-time { display:none; }
+  .sc-day-lesson.status-absent .sc-day-subject { text-decoration:line-through; }
+  #student-calendar-modal .sc-day-lesson.status-cancel .sc-day-subject { color:#9c3c3a; text-decoration:line-through; }
+  .sc-day-clock { line-height:1.25; font-variant-numeric:tabular-nums; }
+}
+
+
+/* Analysis and the selected day's lessons share a single typographic scale. */
+#student-calendar-modal #sc-analysis { border:0; background:none; padding:0; }
+#student-calendar-modal .sc-analysis-title { margin:2px 0 0; color:var(--sw-ink); font-size:16px; font-weight:700; }
+#student-calendar-modal .sc-analysis-tabs { padding:0; justify-content:space-between; gap:2px; border-bottom:1px solid var(--sw-rule); flex-wrap:nowrap; }
+#student-calendar-modal .sc-analysis-tab {
+  min-height:36px; padding:0 6px; color:var(--sw-muted); font-size:13px; font-weight:600; white-space:nowrap;
+  background:none; border:0; border-bottom:2px solid transparent; border-radius:0;
+}
+#student-calendar-modal .sc-analysis-tab.active { border-color:var(--sw-action); font-weight:700; color:var(--sw-action); }
+#student-calendar-modal .sc-analysis-tab:hover { color:var(--sw-action); }
+#student-calendar-modal .sc-analysis-tab:focus-visible { outline-offset:-3px; }
+#sc-analysis .sc-dash { gap:0; }
+#sc-analysis .sc-dash-card { border:0; border-bottom:1px solid var(--sw-rule); box-shadow:none; border-radius:0; padding:14px 0; }
+#sc-analysis .sc-dash-card:first-child { padding-top:6px; }
+#sc-analysis .sc-dash-head { margin-bottom:9px; }
+#sc-analysis .sc-dash-title { color:var(--sw-ink); font-size:14px; font-weight:700; }
+#sc-analysis :is(.sc-dash-sub,.sc-week-label,.sc-insight-copy,.sc-rank-name span) { color:var(--sw-muted); font-size:12px; font-weight:500; }
+#sc-analysis .sc-total-hours { color:var(--sw-ink); font-size:27px; font-weight:750; letter-spacing:-.02em; line-height:1.3; }
+#sc-analysis .sc-subject-stack { margin:9px 0 12px; height:8px; border-radius:2px; }
+#sc-analysis .sc-subject-stack span { min-width:0; }
+#sc-analysis .sc-mini-legend { grid-template-columns:minmax(0,1fr); gap:6px; }
+#sc-analysis .sc-mini-legend-row { display:grid; grid-template-columns:8px minmax(0,1fr) auto 40px; gap:7px; font-size:13px; font-weight:550; color:var(--sw-body); }
+#sc-analysis .sc-mini-legend-row span:last-child { color:var(--sw-muted); text-align:right; font-size:12px; }
+#sc-analysis .sc-week-bars { height:102px; }
+#sc-analysis .sc-week-val { font-size:12px; color:var(--sw-body); font-weight:650; }
+#sc-analysis .sc-week-fill { border-radius:2px 2px 0 0; background:#5283c7; min-height:0; }
+#sc-analysis .sc-teacher-rank-row { font-size:12px; color:var(--sw-body); font-weight:600; grid-template-columns:15px 1fr auto; }
+#sc-analysis .sc-rank-num { width:auto; font-size:12px; background:none; color:var(--sw-muted); }
+#sc-analysis .sc-rank-bar, #sc-analysis .sc-rank-fill { height:4px; border-radius:1px; }
+#sc-analysis .sc-insight { padding:6px 0; border:0; background:none; }
+#sc-analysis .sc-insight-title { margin-bottom:4px; font-size:13px; font-weight:650; color:var(--sw-body); }
+#sc-analysis :is(.sc-diagnosis-card,.sc-diagnosis-item,.sc-subject-details .ts-chip) { border-radius:4px; border-color:var(--sw-rule); box-shadow:none; }
+#student-calendar-modal #student-daily-detail {
+  flex:none; max-height:min(25vh,165px); min-height:0; overflow:auto; margin:12px 0 0;
+  padding:0; background:white; border:0; border-top:1px solid #bacbe1; border-radius:0;
+}
+.sc-detail-table { display:grid; grid-template-columns:150px minmax(0,1fr); gap:16px; font-size:13px; line-height:1.45; align-items:start; }
+.sc-detail-side { display:flex; flex-direction:column; gap:4px; padding:12px 0; position:sticky; top:0; }
+.sc-detail-date { font-size:16px; font-weight:730; }
+.sc-detail-total { color:var(--sw-action); font-weight:650; }
+.sc-detail-main { min-width:0; }
+.sc-detail-main .sc-empty-state { text-align:left; font-size:13px; padding:18px 0; border:0; background:none; color:var(--sw-muted); }
+.sc-detail-row {
+  display:grid; gap:6px 14px; align-items:baseline; padding:10px 2px;
+  grid-template-columns:minmax(0,1fr) minmax(184px,.72fr) minmax(80px,.4fr) 62px minmax(0,1fr);
+  color:var(--sw-body); overflow-wrap:anywhere;
+}
+.sc-detail-row+.sc-detail-row { border-top:1px solid var(--sw-rule); }
+.sc-detail-class { display:flex; align-items:baseline; gap:4px 9px; flex-wrap:wrap; }
+.sc-detail-subject { background:var(--sc-bg); color:var(--sc-text); font-weight:650; padding:2px 5px; border-radius:2px; font-size:12px; }
+.sc-detail-type,.sc-detail-memo { color:var(--sw-muted); font-size:12px; white-space:pre-line; }
+.sc-detail-status { color:#12674e; font-weight:600; }
+.status-absent .sc-detail-status { color:var(--sw-muted); }
+.status-cancel .sc-detail-status { color:#a23739; }
+.sc-detail-hours { text-align:right; color:var(--sw-ink); font-weight:700; }
+.sc-detail-row.projected .sc-detail-hours { color:#0c7069; }
+.sc-back-to-day { display:none; padding:0 2px; font-size:12px; background:none; border:0; color:var(--sw-action); font-weight:600; cursor:pointer; }
+.sc-back-to-day .material-icons-round { font-size:16px; }
+@media (max-width:1290px) {
+  .sc-toolbar { gap:12px; }
+  .sc-calendar-tools { gap:5px 10px; }
+  .sc-search-box { width:165px; }
+  .sc-time-toggle { font-size:12px; gap:4px; }
+}
+@media (max-width:1120px) {
+  .sc-toolbar { display:grid; grid-template-columns:auto repeat(3,1fr) auto; gap:8px; }
+  .sc-calendar-tools { display:contents; }
+  .sc-month-nav { grid-column:1; grid-row:1; }
+  .sc-search-box { grid-column:2/5; grid-row:1; width:100%; }
+  .sc-fee-copy-btn { grid-column:5; grid-row:1; }
+  #student-calendar-modal .sc-main-layout { grid-template-columns:minmax(0,1fr) 248px; gap:12px; }
+  #student-calendar-modal .sc-analysis-pane { padding-left:12px; }
+  #student-calendar-modal .sc-analysis-tab { padding-inline:4px; }
+  .sc-detail-table { grid-template-columns:126px minmax(0,1fr); }
+  .sc-detail-row { grid-template-columns:minmax(0,1fr) 180px 90px 54px; }
+  .sc-detail-memo { grid-column:1/-1; }
+  .sc-detail-memo:empty { display:none; }
+}
+@media (max-width:990px), (max-height:560px) {
+  #student-calendar-modal .modal-sheet { overflow-y:auto; overflow-x:hidden; padding:12px 16px; }
+  #student-calendar-modal .sc-detail-header { position:sticky; top:-12px; padding:12px 0 4px; gap:4px 12px; border-bottom:1px solid var(--sw-rule); }
+  #student-calendar-modal #sc-detail-panel-lessons.active { flex:none; overflow:visible; }
+  #student-calendar-modal .sc-main-layout { display:contents; }
+  #student-calendar-modal .sc-calendar-pane { overflow:visible; min-width:0; }
+  #student-calendar-modal #student-daily-detail { max-height:none; margin-top:8px; overflow:visible; }
+  #student-calendar-modal .sc-analysis-pane { order:1; min-height:0; padding:16px 0 0; border:0; border-top:1px solid var(--sw-rule); overflow:visible; }
+  #student-calendar-modal .sc-analysis-tabs { justify-content:flex-start; gap:16px; }
+  #sc-analysis .sc-dash { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 22px; }
+  #sc-analysis .sc-dash-card:first-child { padding-top:14px; }
+  #student-calendar-modal #sc-period-note { gap:0 10px; }
+  #sc-period-note .portal-period-breakdown { margin-left:0; }
+  #sc-period-note button { min-height:26px; }
+  #sc-grid .cal-head { position:static; }
+  .sc-detail-side { position:static; }
+  .sc-back-to-day { display:inline-flex; align-items:center; gap:4px; min-height:34px; }
+}
+@media (max-width:767px) {
+  #student-calendar-modal .modal-sheet { padding:calc(8px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom)); }
+  #student-calendar-modal .sc-detail-header { top:calc(-8px - env(safe-area-inset-top)); grid-template-columns:minmax(0,1fr) auto; padding-top:calc(8px + env(safe-area-inset-top)); }
+  #student-calendar-modal .sc-title-block { gap:2px 10px; }
+  #sc-student-heading { font-size:18px; }
+  #student-calendar-modal .sc-student-meta { font-size:12px; }
+  #student-calendar-modal #sc-period-note { grid-row:2; grid-column:1/-1; border:0; padding:0; }
+  #sc-period-note strong, #student-calendar-modal #sc-period-note, #sc-period-note .portal-period-breakdown { font-size:12px; }
+  #student-calendar-modal .sc-detail-tabs { margin-top:0; }
+  #student-calendar-modal .sc-detail-tab { font-size:13px; }
+  #student-calendar-modal .sc-detail-tab .material-icons-round { display:none; }
+  #student-calendar-modal .sc-toolbar { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); padding:10px 0; gap:6px 8px; }
+  .sc-month-nav { grid-column:1/3; justify-content:space-between; gap:4px; }
+  #sc-title { font-size:16px; min-width:0; }
+  .sc-fee-copy-btn { grid-column:3/5; justify-self:end; }
+  .sc-search-box { grid-column:1/4; grid-row:2; }
+  .sc-search-box input { font-size:16px; }
+  #sc-type-filter { grid-column:4; grid-row:2; width:100%; min-width:0; padding:0 3px; }
+  .sc-time-toggle { font-size:12px; min-height:32px; }
+  #student-calendar-modal .sc-fee-copy-btn { padding:0 8px; font-size:12px; gap:4px; }
+  .sc-detail-table { display:block; }
+  .sc-detail-side { flex-direction:row; justify-content:space-between; align-items:center; padding:10px 0 4px; }
+  .sc-detail-row { grid-template-columns:minmax(0,1fr) auto auto; gap:4px 10px; padding:10px 0; }
+  .sc-detail-class { grid-column:1/-1; }
+  .sc-detail-time,.sc-detail-hours,.sc-detail-status { font-size:12px; }
+  #sc-analysis .sc-dash { display:block; }
+  #student-calendar-modal .sc-analysis-tabs { justify-content:flex-start; gap:12px; }
+  #student-calendar-modal .sc-analysis-tabs button { padding-inline:3px; min-height:40px; }
+  #student-calendar-modal .sc-top-layout { gap:0; }
+}
+@media (max-width:500px) {
+  #student-calendar-modal .sc-detail-tabs { display:grid; grid-template-columns:auto auto auto auto; justify-content:space-between; gap:4px; }
+  #student-calendar-modal .sc-detail-tab { padding-inline:0; font-size:12px; gap:2px; }
+  #student-calendar-modal .sc-toolbar { grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 8px; }
+  .sc-month-nav,.sc-search-box { grid-column:1; }
+  .sc-fee-copy-btn,#sc-type-filter { grid-column:2; }
+  .sc-time-toggle { justify-content:flex-start; min-height:32px; gap:7px; }
+  .sc-time-toggle input { width:17px; height:17px; }
+  .sc-search-box { padding-left:5px; gap:4px; }
+  .sc-search-box input::placeholder { font-size:13px; }
+  #sc-period-note .portal-period-breakdown { flex-basis:100%; gap:12px; }
+  #student-calendar-modal .sc-synchro-shell { min-width:0; }
+}
+@media (max-width:360px) {
+  #student-calendar-modal .sc-detail-tabs { grid-template-columns:1fr 1fr; }
+  #student-calendar-modal .sc-detail-tab { min-height:35px; }
+  .sc-search-box>.material-icons-round, #student-calendar-modal .sc-fee-copy-btn .material-icons-round { display:none; }
+  #sc-title { font-size:14px; white-space:nowrap; }
+  #student-calendar-modal .sc-month-nav .nav-btn { width:31px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  :is(.student-admin-modal,#student-calendar-modal,#classlog-audit-modal) :is(button,select,input,.sdb-row,#sc-grid .cal-day) { transition:none; }
+}

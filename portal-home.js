@@ -21,7 +21,7 @@
    const admin=$('admin-panel');home.before(admin);
    const adminTools=document.createElement('div');adminTools.className='ph-admin-tools';
    const toolNames=['학생 관리','강사 관리','정보 새로 읽기','Supabase 업로드'];
-   admin.querySelectorAll('.admin-primary-btn,.admin-utility-row>button').forEach((button,i)=>{button.title=toolNames[i];button.setAttribute('aria-label',toolNames[i]);adminTools.append(button);});admin.append(adminTools);
+   admin.querySelectorAll('.admin-primary-btn,.admin-utility-row>button').forEach((button,i)=>{button.title=button.classList.contains('teacher')?'시수동의 조사':toolNames[i];button.setAttribute('aria-label',toolNames[i]);adminTools.append(button);});admin.append(adminTools);
    const hero=$('mobile-greeting-card');main.prepend(hero);const clock=document.createElement('div');clock.className='ph-clock';clock.innerHTML='<span id="ph-clock-date"></span><strong id="ph-clock-time"></strong>';hero.append(clock);
    const mobileBrand=brand.cloneNode(true);mobileBrand.classList.add('ph-mobile-brand');hero.before(mobileBrand);
    const summary=document.createElement('section');summary.className='ph-summary';summary.setAttribute('aria-label','강사별 2개월 수업 현황');hero.after(summary);
@@ -179,6 +179,7 @@
    }
  }
  function syncCurrentPage(pageId){
+   if(['student-monthly-stats-modal','student-stop-dashboard-modal','teacher-student-flow-modal'].includes(pageId))pageId='student-stats-modal';
    document.querySelectorAll('[data-ph-page]').forEach(button=>{
      if(button.dataset.phPage===pageId)button.setAttribute('aria-current','page');
      else button.removeAttribute('aria-current');
@@ -209,7 +210,7 @@
    const host=document.createElement('div');host.id='ph-page-host';host.hidden=true;main.append(host);
    const bar=document.createElement('div');bar.className='ph-page-bar';bar.innerHTML=`<button type="button" onclick="portalHomeNavigate('home')">${icon('arrow_back')}홈으로</button><span>강사 포털</span>`;host.append(bar);
    // Only primary workspaces become pages. Confirmations, editors and detail dialogs retain their focus/close behavior.
-   const ids=['hours-modal','timetable-modal','homeroom-modal','info-modal','update-log-modal','student-stats-modal','student-monthly-stats-modal','student-stop-dashboard-modal','teacher-student-flow-modal','teacher-class-status-modal','total-class-analysis-modal','review-modal','classlog-audit-modal'];
+   const ids=['hours-modal','timetable-modal','homeroom-modal','info-modal','update-log-modal','student-stats-modal','student-monthly-stats-modal','student-stop-dashboard-modal','teacher-student-flow-modal','classlog-audit-modal'];
    const pages=ids.map($).filter(Boolean);let active=null;
    function closePage(page,switching=false){
      if(page.id==='hours-modal')closeHoursModal();

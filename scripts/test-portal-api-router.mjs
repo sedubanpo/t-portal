@@ -222,6 +222,7 @@ assert.throws(() => api.setRoute('unknownAction', 'supabase'), /등록되지 않
 api.clearRoute('getTeacherHoursDashboardData');
 assert.equal(api.getRoute('getTeacherHoursDashboardData'), 'gas');
 assert.equal(api.getActionMeta('saveClassLogRows').kind, 'write');
-assert.equal(api.getSnapshot().length, 31, '현재 등록된 API 31개의 라우터 metadata를 유지해야 합니다.');
+assert.throws(() => api.setRoute('reviewDailyAttendance', 'gas'), /등록되지 않은 API action/);
+assert.equal(api.getSnapshot().length, 30, '출결 검토를 제외한 API 30개를 유지합니다.');
 
 console.log('portalApi router tests passed');

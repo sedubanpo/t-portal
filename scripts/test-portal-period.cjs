@@ -43,14 +43,6 @@ test('period scope responses cannot overwrite a newer view or teacher projection
  const one=context.ensureTeacherPeriodScope_({},v=>renders.push(v),{}),two=context.ensureTeacherPeriodScope_({},v=>renders.push(v),{});callbacks[1](['latest']);await two;callbacks[0](['old']);await one;assert.deepEqual(renders,[['latest']]);
  const three=context.ensureTeacherPeriodScope_({},v=>renders.push(v),{});context.viewTeacherName='다른 강사';callbacks[2](['wrong']);await three;assert.equal(renders.length,1);
 });
-test('each operating calendar keeps equal day numbers in separate months',()=>{
- const elements={},el=id=>elements[id]||(elements[id]={value:'ALL',innerHTML:'',innerText:'',style:{setProperty(){}}});
- const c={PortalPeriod:P,document:{getElementById:el,querySelectorAll:()=>[]},tcsYear:2026,tcsMonth:9,tcsPeriodRows_:[{year:2026,month:8,day:1,dateKey:'2026-09-01',teacher:'강사',student:'학생',category:'수학'},{year:2026,month:9,day:1,dateKey:'2026-10-01',teacher:'강사',student:'학생',category:'수학'}],tcsTeacherSearchQuery:'',tcsHighlightState:{weekday:null},tcsSelectedKey:'',TCS_SUBJECT_ORDER:['수학'],toYmdKey:(y,m,d)=>P.key(y,m)+'-'+String(d).padStart(2,'0'),toDateKey:()=> '2026-10-01',getTcsSubjectGroup:()=> '수학',getTcsDensityChipStyle:()=>'',getTcsSubjectClass:()=>'',escapeHtml_:String,renderPortalSubject_:String,renderTcsTypeSummary:()=>'',buildTcsTypeCountMap:()=>({}),renderTeacherClassStatusDetail:()=>{}};
- vm.runInNewContext(extract('renderTeacherClassStatusCalendar'),c);c.renderTeacherClassStatusCalendar();
- assert.equal(c.tcsDayMap['2026-09-01'].items.length,1);assert.equal(c.tcsDayMap['2026-10-01'].items.length,1);
- assert.match(el('tcs-grid').innerHTML,/data-tcs-date="2026-09-01"/);assert.match(el('tcs-grid').innerHTML,/data-tcs-date="2026-10-01"/);
- assert.equal((el('tcs-grid').innerHTML.match(/data-tcs-date=/g)||[]).length,61);
-});
 test('monthly signing and long-term trend boundaries stay unchanged while journal defaults start in prior month',()=>{
  assert.match(source,/monthlyData = allTeacherData\.filter/);assert.match(source,/d\.month === currentMonth && d\.year === currentYear/);
  assert.match(source,/getStudentMonthlyStatsTargets_\(selectedMonthKey, 13\)/);
@@ -71,19 +63,21 @@ test('failed period navigation restores the completed anchor and stale failures 
  vm.runInNewContext(extract('ensureTeacherPeriodScope_'),c);
  let request=c.ensureTeacherPeriodScope_({},()=>{}, {onError:()=>failures++});reject(Error('offline'));await request;assert.equal(failures,1);
  request=c.ensureTeacherPeriodScope_({},()=>{}, {onError:()=>failures++});c.currentUser.uid='two';reject(Error('offline'));await request;assert.equal(failures,1);
- assert.match(extract('changeTotalClassAnalysisMonth'),/tcaYear=previousYear; tcaMonth=previousMonth/);assert.match(extract('changeHomeroomMonth'),/homeroomYear=previousYear; homeroomMonth=previousMonth/);
+ assert.match(extract('changeHomeroomMonth'),/homeroomYear=previousYear; homeroomMonth=previousMonth/);
 });
-test('audit and analysis render every date in both months with distinct headings',()=>{
+test('survey renders every date in both months with distinct headings',()=>{
  const els={},el=id=>els[id]||(els[id]={innerHTML:'',value:'',style:{}});
- const c={PortalPeriod:P,document:{getElementById:el,querySelectorAll:()=>[]},classLogAuditYear:2026,classLogAuditMonth:9,classLogAuditSelectedKey:'2026-10-01',classLogAuditTeacherQuery:'',classLogAuditData:{dayMap:{}},toYmdKey:(y,m,d)=>P.key(y,m)+'-'+String(d).padStart(2,'0'),toDateKey:()=> '2026-10-01',getAuditDayStats:()=>({teachers:[]}),isClassLogDayUnentered:()=>true,renderClassLogAgreementTeacherChips:()=>'',renderClassLogAuditDetail:()=>{},renderClassLogAuditSummaryCards:()=>{},renderClassLogAuditRanking:()=>{},renderClassLogAuditBottomTable:()=>{},renderClassLogAuditTeacherSearch:()=>{},tcaYear:2026,tcaMonth:9,escapeHtml_:String};
- for(const name of ['renderClassLogAuditCalendar','renderTotalClassAnalysisDailyCalendar','makeTcaBucket','roundTcaHours','getTcaTopSubject'])vm.runInNewContext(extract(name),c);
+ const c={PortalPeriod:P,document:{getElementById:el,querySelectorAll:()=>[]},classLogAuditYear:2026,classLogAuditMonth:9,classLogAuditSelectedKey:'2026-10-01',classLogAuditTeacherQuery:'',classLogAuditData:{dayMap:{}},toYmdKey:(y,m,d)=>P.key(y,m)+'-'+String(d).padStart(2,'0'),toDateKey:()=> '2026-10-01',getAuditDayStats:()=>({teachers:[]}),isClassLogDayUnentered:()=>true,renderClassLogAgreementTeacherChips:()=>'',renderClassLogAuditDetail:()=>{},renderClassLogAuditSummaryCards:()=>{},renderClassLogAuditRanking:()=>{},renderClassLogAuditBottomTable:()=>{},renderClassLogAuditTeacherSearch:()=>{},escapeHtml_:String};
+ for(const name of ['renderClassLogAuditCalendar'])vm.runInNewContext(extract(name),c);
  c.renderClassLogAuditCalendar();assert.equal((el('cla-grid').innerHTML.match(/data-date=/g)||[]).length,61);assert.match(el('cla-grid').innerHTML,/2026년 9월/);assert.match(el('cla-grid').innerHTML,/2026년 10월/);
- const html=c.renderTotalClassAnalysisDailyCalendar({byDate:{}});assert.equal((html.match(/class="tca-daily-day(?: today)?"/g)||[]).length,61);assert.equal((html.match(/portal-period-month-heading/g)||[]).length,2);
+ assert.match(el('cla-grid').innerHTML,/data-date="2026-09-01"/);
+ assert.match(el('cla-grid').innerHTML,/data-date="2026-10-01"/);
+
 });
 
 test('student detail summarizes both months while retaining monthly tuition and calendar, without polluting all-teacher cache',async()=>{
  const note={textContent:'',innerHTML:''},reads=[],pending=[];const c={PortalPeriod:P,document:{getElementById:()=>note},currentUser:{uid:'one'},scStudentName:'가상 학생',scYear:2026,scMonth:9,getCalculatedHours:r=>r.hours,fetchStudentCalendarScopedData:(y,m,name,opts,done)=>{reads.push([y,m,name]);pending.push(()=>done({success:true,rows:[{student:name,dateKey:P.key(y,m)+'-01',hours:2}]}))}};
- vm.runInNewContext(extract('refreshStudentPeriodSummary_'),c);const request=c.refreshStudentPeriodSummary_();assert.equal(reads.length,2);pending.forEach(done=>done());await request;assert.match(note.innerHTML,/2건 · 4.0H/);assert.match(note.innerHTML,/changeStudentMonth\(-1\)/);assert.match(note.innerHTML,/수강료 분석은 10월 상세/);assert(!extract('refreshStudentPeriodSummary_').includes('setTeacherScopeCache'));
+ vm.runInNewContext(extract('refreshStudentPeriodSummary_'),c);const request=c.refreshStudentPeriodSummary_();assert.equal(reads.length,2);pending.forEach(done=>done());await request;assert.match(note.innerHTML,/2건 · 4.0H/);assert.match(note.innerHTML,/changeStudentMonth\(-1\)/);assert.match(note.innerHTML,/9월 2.0H/);assert.match(note.innerHTML,/aria-current="date">10월 2.0H/);assert(!extract('refreshStudentPeriodSummary_').includes('setTeacherScopeCache'));
 });
 
 test('homeroom timeout shows unavailable totals, late successful reads rerender, failed pairs settle promptly',()=>{

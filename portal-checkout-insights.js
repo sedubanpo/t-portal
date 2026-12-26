@@ -34,7 +34,7 @@ function report(model,period,section,key){
  else if(section==='ranking'){title='강사별 제출률';lines=model.rows.map(t=>`${t.tied?'공동 ':''}${t.rank}위 ${t.teacher} · ${t.subject} · ${line(t)}`);}
  else if(section==='subjects'){title='과목별 제출률';lines=model.subjects.map(t=>`${t.name}: ${line(t)}`);}
  else if(section==='trend'){title='날짜별 제출 흐름';lines=model.daily.map(t=>`${t.date}: ${line(t)}`);}
- else {title='클래스 체크아웃';lines=[line(model),`시수동의 ${model.agreements} / 대상 ${model.agreementTargets}건 (강사·수업일 기준)`,`조회 강사 ${model.rows.length}명`];}
+ else {title='시수동의 조사';lines=[line(model),`시수동의 ${model.agreements} / 대상 ${model.agreementTargets}건 (강사·수업일 기준)`,`조회 강사 ${model.rows.length}명`];}
  return [`${title} | ${period}`,...lines,'기준: 제출률 = 제출 / 대상 수업 · 미제출 = 대상 − 제출',...(section==='subject'||section==='subjects'?['과목은 강사 대표 과목 기준입니다.']:[])].join('\n');
 }
 function button(section,key,label){return `<button type="button" class="ci-copy" data-ci-copy="${esc(section)}" data-ci-key="${esc(key||'')}" title="${esc(label)} 복사" aria-label="${esc(label)} 복사">${icon('content_copy')}</button>`;}
@@ -110,10 +110,10 @@ function install(getContext){readContext=getContext;
  if(section==='dom'){const target=document.getElementById(btn.dataset.ciKey);
  if(btn.dataset.ciKey==='ci-consent-ready' && (!target || Date.now()-Number(target.dataset.readAt)>300000)){
    const panel=document.getElementById('cla-panel-consent');
-   panel.innerHTML='<p role="alert">조회한 지 5분이 지났습니다. 체크아웃을 새로고침한 뒤 최신 명단을 복사해 주세요.</p>';
+   panel.innerHTML='<p role="alert">조회한 지 5분이 지났습니다. 시수동의 조사를 새로고침한 뒤 최신 명단을 복사해 주세요.</p>';
    return;
  }
- text=`클래스 체크아웃 | ${state.period}\n${cleanText(target)}`;}else text=report(state.model,state.period,section,btn.dataset.ciKey);copy(text,btn);}
+ text=`시수동의 조사 | ${state.period}\n${cleanText(target)}`;}else text=report(state.model,state.period,section,btn.dataset.ciKey);copy(text,btn);}
  const date=event.target.closest('[data-ci-date]');if(date&&readContext()?.ready)readContext().selectDate(date.dataset.ciDate);
  });}
 function decorate(){const rootEl=document.getElementById('classlog-audit-modal');if(!rootEl)return;

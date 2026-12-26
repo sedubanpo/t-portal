@@ -15,42 +15,23 @@ function harness(names, globals) {
   return ctx;
 }
 
-// Both the per-day summary and raw lesson export must print the academy weekday.
-const rows = [{dateKey:'2026-11-01', year:2026, month:10, day:1, teacher:'강사', student:'학생', category:'국어', hours:1.97, status:'출석'}];
-let capturedCsv;
+// Student management retains both the selected and filtered CSV exports.
 const noop = () => {};
-const exportsCtx = harness([
-  'exportTeacherClassStatusCsv','buildTeacherClassStatusXlsxData','buildTotalClassAnalysisXlsxData',
-  'buildTotalClassAnalysisModel','makeTcaBucket','addTcaMetric','roundTcaHours','getTcaTopSubject',
-  'getTcaSubjectGroup','getTcaSubjectSourceKey','convertTcsSubjectToTca','getTcsTypeKey',
-  'getTcsSubjectGroup','getTcsTopSubject','makeTcsMetricBucket','addTcsMetric','formatTcsObjectKeys',
-  'formatTcsWeekdayCounts','formatRecognizedHours','getStudentLessonStatusKind','getCalculatedHours','getClassTypeLabel','getWeekdayKor','parseDateSafe','toYmdKey'
-], {
-  PortalPeriod, tcsYear:2026, tcsMonth:10, tcaYear:2026, tcaMonth:10,
-  tcsTeacherSearchQuery:'', tcaSearchQuery:'', tcaSubjectOverrides:{},
-  TCS_SUBJECT_ORDER:['국어'], TCA_SUBJECT_ORDER:['국어'], TCS_WEEKDAY_ORDER:[1,2,3,4,5,6,0],
-  TCS_WEEKDAY_LABELS:['일','월','화','수','목','금','토'],
-  getTeacherClassStatusFilteredRows:()=>rows, getTotalClassAnalysisFilteredRows:()=>rows,
-  document:{getElementById:()=>null, createElement:()=>({click:noop}), body:{appendChild:noop,removeChild:noop}},
-  Blob, URL:{createObjectURL(blob){capturedCsv=blob;return 'fixture';}}, setTimeout:noop, showToast:noop
+const exportRows = [{student:'가상 학생',key:'a',level:'고등',school:'가상고',grade:'1',teacherRows:[{name:'교사',count:2}],subjectRows:[{subject:'영어',count:2}],totalCount:2,attendanceRate:100}, {student:'다른 학생',key:'b',teacherRows:[],subjectRows:[]}];
+const blobs=[], files=[];
+const exportsCtx = harness(['downloadSelectedStats','downloadFilteredStats','exportStudentStatsRows'],{
+  PortalPeriod, filteredStatsData:exportRows, statsSelectedStudents:new Set(['a']), getStatsSelectedMonthKey:()=> '2026-01',
+  document:{createElement:()=>({style:{},setAttribute(k,v){if(k==='download')files.push(v);},click:noop}),body:{appendChild:noop,removeChild:noop}},
+  Blob, URL:{createObjectURL(blob){blobs.push(blob);return 'fixture';},revokeObjectURL:noop}, setTimeout:noop, showToast:noop
 });
-for (const timezone of ['Asia/Seoul','America/Los_Angeles','Pacific/Honolulu']) {
-  process.env.TZ=timezone;
-  exportsCtx.exportTeacherClassStatusCsv();
-  const csv = await capturedCsv.text();
-  assert.ok(csv.includes('"1.97"'));
-  for (const section of ['일자별요약','원본수업목록']) {
-    assert.ok(csv.includes('"'+section+'","2026-11-01","일"'), timezone+' '+section);
-  }
-  for (const build of ['buildTeacherClassStatusXlsxData','buildTotalClassAnalysisXlsxData']) {
-    const {sheets} = exportsCtx[build]();
-    const check = name => sheets.find(sheet=>sheet.name===name).rows.find(row=>row[0]==='2026-11-01');
-    const raw = check('원본수업목록');
-    assert.equal(raw[1],'일');
-    assert(raw.includes(1.97),'exported lesson preserves the original hours');
-    assert.equal(check(build==='buildTeacherClassStatusXlsxData'?'일자별요약':'일자별시수캘린더')[1],'일');
-  }
-}
+exportsCtx.downloadSelectedStats();
+exportsCtx.downloadFilteredStats();
+assert.equal(files.length,2);
+assert.match(files[0],/선택학생_2025-12_2026-01\.csv$/);
+assert.match(files[1],/현재필터_2025-12_2026-01\.csv$/);
+assert.match(await blobs[0].text(),/가상 학생/);
+assert.doesNotMatch(await blobs[0].text(),/다른 학생/);
+assert.match(await blobs[1].text(),/다른 학생/);
 
 // A slower request for the previous teacher, month, or login must not replace notices.
 const pending=[];
@@ -69,7 +50,7 @@ for (const switchView of [()=>{c.viewTeacherName='나강사';},()=>{c.currentMon
   oldResult({rows:[{id:'old'}]});await older;
   assert.equal(c.teacherHoursIssueRows[0].id,'new');
 }
-console.log('PASS exported weekdays in CSV and two XLSX reports, stale issue reads on teacher/month/account changes');
+console.log('PASS filtered and selected student exports across a year boundary, stale issue reads on teacher/month/account changes');
 
 // The visible day total and breakdown must use each recognized lesson exactly once.
 const grid = {innerHTML:'', contains:()=>false};

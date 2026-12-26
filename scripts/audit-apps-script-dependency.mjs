@@ -7,7 +7,7 @@ import { TEACHER_HOURS_CANARY_USERS } from './teacher-hours-canary-users.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const indexText = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-const gasPath = path.join(root, 'code.gs');
+const gasPath = process.env.PORTAL_GAS_SOURCE || path.join(root, 'code.gs');
 const gasSourceAvailable = fs.existsSync(gasPath);
 const gasText = gasSourceAvailable ? fs.readFileSync(gasPath, 'utf8') : '';
 const migrationsDir = path.join(root, 'supabase', 'migrations');
@@ -176,7 +176,11 @@ const browserWaitsForCanaryBeforeInitialReads = /const\s+portalCanaryReadyPromis
 const browserUsesDirectFirebaseLoginProfile = /function\s+getTeacherPortalFirebaseLoginProfileDirect_\s*\(/.test(indexText)
   && /function\s+loginWithFirebaseAuth_\s*\([\s\S]*?resolveTeacherPortalFirebaseLogin_\(state, firebaseUser, loginId, idToken\)/.test(indexText)
   && /function\s+restoreTeacherPortalFirebaseSession_\s*\([\s\S]*?resolveTeacherPortalFirebaseLogin_\(state, user, savedId \|\| '', idToken\)/.test(indexText);
-const browserFirebaseLoginProfileHasGasFallback = /function\s+resolveTeacherPortalFirebaseLogin_\s*\([\s\S]*?getTeacherPortalFirebaseLoginProfileDirect_[\s\S]*?\.catch\(function\(error\)[\s\S]*?callFirebaseAuthLoginServer_\(serverPayload\)/.test(indexText);
+// Keep the audit consistent with the Firebase-only login in test-auth-cutover.
+const loginResolver = indexText.match(/function resolveTeacherPortalFirebaseLogin_\([\s\S]*?\n  \}/)?.[0] || '';
+const browserFirebaseLoginProfileHasGasFallback = /callFirebaseAuthLoginServer_|google\.script\.run|gasJsonpRequest/.test(loginResolver);
+const browserFirebaseLoginFailsClosed = !browserFirebaseLoginProfileHasGasFallback
+  && /return getTeacherPortalFirebaseLoginProfileDirect_\([\s\S]*?\.catch\(function\(error\)[\s\S]*?throw error;/.test(loginResolver);
 const browserStudentStatsUsesAdminCapability = /function\s+isPortalSupabaseActionAllowedForClaims_\s*\([\s\S]*?getStudentStatsMonthlyOverview[\s\S]*?currentUser\s*&&\s*currentUser\.isAdmin\s*===\s*true/.test(indexText);
 const loginBootstrapMigrationSafe = Boolean(loginBootstrapMigrationText)
   && /alter table public\.portal_login_bootstrap_snapshots enable row level security/i.test(loginBootstrapMigrationText)
@@ -255,11 +259,18 @@ const classLogAdminReadMigrationSafe = /grant select on public\.class_log_rows t
   && (classLogAdminReadMigrationText.match(/private\.portal_can_read_all_student_stats\(\)/gi) || []).length >= 2
   && /revoke all on public\.class_log_rows from anon, authenticated/i.test(classLogAdminReadMigrationText)
   && /revoke all on public\.signatures from anon, authenticated/i.test(classLogAdminReadMigrationText);
-const browserDirectClassLogOverview = /<script src="\.\/class-log-overview-direct\.js"><\/script>/.test(indexText)
-  && /function\s+getPortalClassLogOverviewFromSupabase_\(/.test(indexText)
+// The survey uses the monthly overview and its compact variant. An incomplete
+// snapshot must surface as a read error, never trigger a second backend read.
+const classLogReader = indexText.match(/function getPortalClassLogOverviewFromSupabase_\([\s\S]*?\n  \}/)?.[0] || '';
+const authoritativeReadBlock = runtimeConfigText.match(/authoritativeReadActions:\s*\[([^\]]*)\]/)?.[1] || '';
+const browserDirectClassLogOverview = /<script src="\.\/class-log-overview-direct\.js(?:\?v=[\w.-]+)?"><\/script>/.test(indexText)
+  && ['getClassLogMonthlyOverview', 'getClassCheckoutDashboardData'].every(action =>
+    runtimeDirectActions.includes(action) && authoritativeReadBlock.includes(`'${action}'`))
   && /requestClassLogOverview[\s\S]*?portalApi\.call\(action,/i.test(indexText)
-  && /SUPABASE_CLASS_LOG_LEGACY_REQUIRED/.test(indexText)
-  && /SUPABASE_CLASS_LOG_SNAPSHOT_REQUIRED/.test(indexText);
+  && /return getPortalClassLogOverviewFromSupabase_\(action,/.test(indexText)
+  && /PortalClassLogOverviewEngine\.build\(/.test(classLogReader)
+  && !/SUPABASE_CLASS_LOG_LEGACY_REQUIRED|google\.script\.run/.test(classLogReader)
+  && /if \(overview\.directFallbackRequired\)[\s\S]*?throw [^\n]+SUPABASE_CLASS_LOG_SNAPSHOT_REQUIRED/.test(classLogReader);
 const expectedFirebaseAdminUids = [
   'teacher_01033934700',
   'teacher_01052259356',
@@ -332,6 +343,7 @@ const summary = {
   browserWaitsForCanaryBeforeInitialReads,
   browserUsesDirectFirebaseLoginProfile,
   browserFirebaseLoginProfileHasGasFallback,
+  browserFirebaseLoginFailsClosed,
   browserStudentStatsUsesAdminCapability,
   classLogRpcMigrationPresent: Boolean(classLogRpcMigrationText),
   classLogRpcMigrationSafe,
@@ -391,6 +403,7 @@ const expectedDirectActions = [
   'getPortalMasterSupabaseStatus',
   'getClassLogMonthlyOverview',
   'getClassCheckoutDashboardData',
+  'getTeacherHoursIssueReports',
   'getStudentStatsMonthlyOverview',
   'getStudentSubjectSelectionData'
 ];
@@ -398,8 +411,20 @@ if (runtimeDirectActions.length !== expectedDirectActions.length
     || expectedDirectActions.some(action => !runtimeDirectActions.includes(action))) {
   issues.push(`직접 조회 action이 검증 대상과 일치하지 않습니다: ${runtimeDirectActions.join(', ') || '없음'}`);
 }
-if (runtimeDirectWriteActions.length !== 1 || runtimeDirectWriteActions[0] !== 'saveClassLogRows') {
-  issues.push(`직접 저장 action은 검증된 saveClassLogRows 하나여야 합니다: ${runtimeDirectWriteActions.join(', ') || '없음'}`);
+const expectedDirectWrites = ['saveClassLogRows', 'submitTeacherHoursIssueReport', 'reviewTeacherHoursIssueReport'];
+if (runtimeDirectWriteActions.length !== expectedDirectWrites.length
+    || expectedDirectWrites.some(action => !runtimeDirectWriteActions.includes(action) || metadataKinds[action] !== 'write')) {
+  issues.push(`수업일지·시수 신고·신고 검토 저장 경로가 검증 대상과 일치하지 않습니다. ${runtimeDirectWriteActions.join(', ') || '없음'}`);
+}
+const issueRpc = indexText.match(/function runTeacherHoursIssueRpc_\([\s\S]*?\n  \}/)?.[0] || '';
+if (metadataKinds.getTeacherHoursIssueReports !== 'read'
+    || !/getTeacherHoursIssueReports:\s*'portal_list_teacher_hours_issues'/.test(issueRpc)
+    || !/submitTeacherHoursIssueReport:\s*'portal_submit_teacher_hours_issue'/.test(issueRpc)
+    || !/reviewTeacherHoursIssueReport:\s*'portal_review_teacher_hours_issue'/.test(issueRpc)
+    || !/getValidatedPortalSupabaseToken_[\s\S]*?if \(!isPortalSupabaseActionAllowedForClaims_[\s\S]*?throw [^\n]+SUPABASE_ACTION_NOT_ALLOWED[\s\S]*?return requestPortalSupabaseRpc_/.test(issueRpc)
+    || !/if \(isIssueAction\) return runTeacherHoursIssueRpc_/.test(indexText)
+    || /google\.script\.run|gasJsonpRequest|gasPostMessageRequest/.test(issueRpc)) {
+  issues.push('시수 오류 신고·검토의 권한 검사와 직접 조회·저장 경로를 확인해 주세요.');
 }
 if (!classLogRpcMigrationText) issues.push(`${classLogRpcMigrationName} 파일이 없습니다.`);
 else if (!classLogRpcMigrationSafe) issues.push('수업일지·시수 동의 RPC의 Firebase 권한·강사 범위·멱등성·감사 로그 제한이 불완전합니다.');
@@ -414,7 +439,7 @@ if (!accessAdminReadMigrationText) issues.push(`${accessAdminReadMigrationName} 
 else if (!accessAdminReadMigrationSafe) issues.push('Access 관리자 직접 조회 RLS가 불완전합니다.');
 if (!classLogAdminReadMigrationText) issues.push(`${classLogAdminReadMigrationName} 파일이 없습니다.`);
 else if (!classLogAdminReadMigrationSafe) issues.push('수업일지 조사 관리자 직접 조회 RLS가 불완전합니다.');
-if (!browserDirectClassLogOverview) issues.push('수업일지 조사·클래스 체크아웃이 Supabase 직접 조회와 안전한 레거시 fallback을 사용하지 않습니다.');
+if (!browserDirectClassLogOverview) issues.push('시수동의 조사의 Supabase 직접 조회와 불완전한 출결 자료의 오류 처리를 확인해 주세요.');
 if (!adminIdentityReconcileMigrationText) issues.push(`${adminIdentityReconcileMigrationName} 파일이 없습니다.`);
 else if (!adminIdentityReconcileMigrationSafe) issues.push('Firebase 관리자 4명의 Supabase identity 권한 보정이 불완전하거나 STAFF 계정을 포함합니다.');
 if (!runtimeShadowActions.includes('getLoginBootstrap')) {
@@ -446,7 +471,7 @@ if (missingLoginProfileUids.length || unexpectedLoginProfileUids.length) {
   issues.push(`로그인 프로필 직접 읽기 대상은 검증된 UID ${approvedCanaryUids.length}명과 일치해야 합니다. 누락: ${missingLoginProfileUids.join(', ') || '없음'}, 미승인: ${unexpectedLoginProfileUids.join(', ') || '없음'}`);
 }
 if (!browserUsesDirectFirebaseLoginProfile) issues.push('로그인 및 세션 복구가 Firestore 프로필 직접 읽기를 사용하지 않습니다.');
-if (!browserFirebaseLoginProfileHasGasFallback) issues.push('Firestore 로그인 프로필 실패 시 Apps Script fallback이 없습니다.');
+if (!browserFirebaseLoginFailsClosed) issues.push('Firestore 프로필 조회에 실패하면 이전 로그인 경로로 재시도하지 않고 중단해야 합니다.');
 if (runtimeStudentStatsUids.length) issues.push('학생 통계 직접 조회가 특정 관리자 UID allowlist에 묶여 있습니다. 관리자 capability와 RLS를 사용해야 합니다.');
 if (!browserStudentStatsUsesAdminCapability) issues.push('학생 통계 직접 조회의 클라이언트 관리자 capability 검사가 없습니다.');
 if (runtimePastMonthsDirect && !runtimeCanaryEnabled) issues.push('과거 월 직접 읽기가 canary 비활성 상태에서 설정되어 있습니다.');
