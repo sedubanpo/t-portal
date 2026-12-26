@@ -69,6 +69,17 @@ async function run(engine,width){
    assert.equal(await page.evaluate(()=>entered),0);
    assert.equal(writes.length,1);assert.equal(writes[0].date,second.date);
    await act('report');
+   await dialog.locator('textarea').fill('기존 수업 확인');
+   await act('missing');
+   const missing=page.locator('#missing-hours[open]');
+   await missing.waitFor();
+   assert.equal(await missing.locator('[name=lessonDate]').inputValue(),first.date);
+   assert.equal(await missing.locator('[name=lessonDate]').isEditable(),false);
+   assert.equal(await page.evaluate(()=>SeduHoursConsent.pending()),true);
+   await page.keyboard.press('Escape');
+   await missing.waitFor({state:'hidden'});
+   assert.equal(await dialog.locator('textarea').inputValue(),'기존 수업 확인');
+   await dialog.locator('textarea').fill('');
    await act('send');
    assert.match(await dialog.locator('[role=alert]').innerText(),/두 글자/);
    await dialog.locator('textarea').fill('시간 확인 요청');await act('send');
@@ -76,6 +87,31 @@ async function run(engine,width){
    assert.equal(writes.length,2);assert.equal(writes[1].action,'report');assert(!await dialog.isVisible());
    await page.evaluate(()=>loginTest());
    await act('later');await page.waitForFunction(()=>entered===2);
+   assert.equal(writes.length,2);
+   // A missing student has no lesson id. A successful report alone cannot
+   // dismiss a login gate until a separate status read confirms the change.
+   days=[first];
+   await page.evaluate(()=>{
+     portalApiBackends.supabase=async(action,request)=>{
+       if(action!=='submitTeacherHoursIssueReport') throw Error('unexpected request');
+       window.added=request;
+       return {success:true,report:{...request,id:'synthetic-id'}};
+     };
+     loginTest();
+   });
+   await act('report');await act('missing');
+   await missing.locator('[name=student]').fill('수업누락');
+   await missing.locator('[name=start]').fill('1630');
+   await missing.locator('[data-duration="90"]').click();
+   await missing.locator('[type=submit]').click();
+   await dialog.getByText(/누락 학생 추가 요청이 접수/).waitFor();
+   assert.equal(await page.evaluate(()=>entered),2);
+   assert.equal(await page.evaluate(()=>SeduHoursConsent.pending()),true);
+   const added=await page.evaluate(()=>window.added);
+   assert.equal(added.lessonDate,first.date); assert.equal(added.teacherName,'검증');
+   assert.equal(added.sourceSnapshot.requestKind,'missing_lesson');
+   assert(!added.attendanceLogId&&!added.logStatus&&!added.rows);
+   assert.equal(added.hours,1.5);
    assert.equal(writes.length,2);
    days=[first];fail=true;
    await page.evaluate(()=>loginTest());
@@ -102,18 +138,26 @@ async function run(engine,width){
    assert.equal(await page.evaluate(()=>entered),3);
    days=[grace];
    await page.evaluate(()=>{
-     currentUser={name:'검증',isAdmin:false};
-     viewTeacherName='검증';currentYear=2027;currentMonth=0;
+     currentUser={uid:'demo',name:'검증',isAdmin:false};
+     viewTeacherName='검증';currentYear=2027;currentMonth=0;selectedDay=3;
+     window.refreshPortalHomeData=()=>{};
      const item={dateKey:'2027-01-03',day:3,teacher:'검증',student:'예시',status:'출석',start:'15:00',end:'17:00',hours:2,category:'개별정규'};
+     monthlyData=[item];
      const draft=ensureLogDraft(item);
      draft.logStatus='미제출';draft.reason='전화상담';
-     document.getElementById('daily-detail').innerHTML=buildDailyDetailHtml(3,[item]);
+     rerenderSelectedHoursDetail();
+     window.stampSeen=false;
+     new MutationObserver(()=>{
+       if(document.querySelector('#submit-stamp-3.stamp-anim'))window.stampSeen=true;
+     }).observe(document.getElementById('daily-detail'),{subtree:true,childList:true,attributes:true});
      window.testDraft=draft;
      document.querySelector('#daily-detail .consent-only').click();
    });
    await act('sign');
    await dialog.waitFor({state:'hidden'});
    assert.equal(writes.at(-1).date,grace.date);
+   await page.locator('#submit-stamp-3.signed').waitFor({state:'attached'});
+   assert(await page.evaluate(()=>window.stampSeen && isHoursAgreementSigned('2027-01-03')));
    assert.deepEqual(await page.evaluate(()=>window.testDraft),{logStatus:'미제출',reason:'전화상담'});
    assert.deepEqual(errors,[]);
    console.log('PASS',engine.name(),width,'login, lock, two dates, signing, report, grace, failure, verified release');

@@ -2215,16 +2215,16 @@
     .hours-issue-dialog-sub { margin-top:4px; font-size:12px; line-height:1.5; color:#64748b; font-weight:700; }
     .hours-issue-lesson { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding:12px; border:1px solid #dbeafe; border-radius:14px; background:#f8fbff; margin-bottom:14px; }
     .hours-issue-meta { min-width:0; }
-    .hours-issue-meta span { display:block; font-size:10px; font-weight:850; color:#64748b; margin-bottom:2px; }
-    .hours-issue-meta strong { display:block; font-size:13px; font-weight:900; color:#172033; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .hours-issue-meta > span { display:block; font-size:12px; font-weight:600; color:#526882; margin-bottom:3px; }
+    .hours-issue-meta > strong { display:flex; flex-wrap:wrap; align-items:center; gap:2px 4px; min-width:0; font-size:14px; line-height:1.5; font-weight:700; color:#172e50; overflow-wrap:anywhere; }
     .hours-issue-form { display:grid; gap:12px; }
     .hours-issue-field label { display:block; margin-bottom:6px; color:#334155; font-size:12px; font-weight:900; }
     .hours-issue-field select, .hours-issue-field textarea { width:100%; box-sizing:border-box; border:1px solid #cbd5e1; border-radius:12px; background:#fff; padding:11px 12px; color:#172033; font:800 13px/1.5 'Pretendard',sans-serif; outline:none; }
     .hours-issue-field textarea { min-height:118px; resize:vertical; }
     .hours-issue-field select:focus, .hours-issue-field textarea:focus { border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,.1); }
     .hours-issue-actions { display:flex; justify-content:flex-end; gap:8px; }
-    .hours-issue-btn { min-height:42px; border-radius:11px; padding:0 16px; border:1px solid #dbe5f0; background:#fff; color:#334155; font:900 13px 'Pretendard'; cursor:pointer; }
-    .hours-issue-btn.primary { border-color:#ea580c; background:#ea580c; color:#fff; }
+    .hours-issue-btn { min-height:44px; border-radius:9px; padding:0 16px; border:1px solid #c9d7e7; background:#fff; color:#334155; font:700 14px Pretendard,sans-serif; cursor:pointer; }
+    .hours-issue-btn.primary { border-color:#2059bd; background:#2059bd; color:#fff; }
     .hours-issue-btn:disabled { opacity:.55; cursor:wait; }
 
     .supabase-issues-panel { display:none; min-height:0; flex:1; overflow:hidden; grid-template-columns:minmax(0,1fr) 330px; gap:14px; }
@@ -4579,7 +4579,7 @@
 </style>
   <link rel="stylesheet" href="class-checkout.css?v=573">
   <link rel="stylesheet" href="enrollment-grades.css?v=567">
-  <link rel="stylesheet" href="missing-hours.css?v=570">
+  <link rel="stylesheet" href="missing-hours.css?v=584">
   <link rel="stylesheet" href="portal-upload.css?v=569">
 </head>
 <body>
@@ -4686,7 +4686,7 @@
         <div class="grid">
           <button type="button" class="glass-card-menu" data-ph-page="lesson-log-page" onclick="openLink('log')"><span aria-hidden="true" class="material-icons-round card-icon">edit_note</span><span class="card-txt">수업일지</span></button>
           <button type="button" class="glass-card-menu" data-ph-page="hours-modal" onclick="openHoursModal()"><span aria-hidden="true" class="material-icons-round card-icon">schedule</span><span class="card-txt">시수 조회</span></button>
-          <button type="button" class="glass-card-menu" onclick="openLink('grades')"><span aria-hidden="true" class="material-icons-round card-icon">assignment_turned_in</span><span class="card-txt">성적 제출</span></button>
+          <a id="ph-grade-link" class="glass-card-menu ph-grade-link" href="https://sedubanpo.github.io/sso/workspace/?app=lms" target="_blank" rel="noopener noreferrer" aria-label="성적 제출 · S-LMS 새 탭" title="S-LMS에서 학생 관리 → 성적 관리 → 성적 입력"><span aria-hidden="true" class="material-icons-round card-icon">assignment_turned_in</span><span class="card-txt">성적 제출</span><small>S-LMS <span aria-hidden="true" class="material-icons-round">open_in_new</span></small></a>
           <button type="button" class="glass-card-menu homeroom-featured" data-ph-page="homeroom-modal" onclick="openHomeroomModal()"><span class="menu-badge-new">new</span><span aria-hidden="true" class="material-icons-round card-icon">supervisor_account</span><span class="card-txt">담임 업무</span></button>
         </div>
         <button type="button" class="btn-action btn-timetable" data-ph-page="timetable-modal" onclick="openTimetableModal()"><span aria-hidden="true" class="material-icons-round">calendar_month</span><span class="btn-action-label">주간 시간표</span></button>
@@ -5014,31 +5014,50 @@
   </div>
 </div>
 
-<dialog id="missing-hours" aria-labelledby="missing-hours-title">
+<dialog id="missing-hours" aria-labelledby="missing-hours-title" aria-describedby="mh-instructions">
   <form id="missing-hours-form">
-    <header><div><h2 id="missing-hours-title">시수 추가 요청</h2><p>명단에서 빠진 수업을 입력하면 실무자가 확인합니다.</p></div>
-      <button type="button" data-dismiss aria-label="시수 추가 요청 닫기">×</button></header>
+    <header><div><h2 id="missing-hours-title">누락 학생 추가 요청</h2><p id="mh-owner"></p></div>
+      <button type="button" data-dismiss aria-label="누락 학생 추가 요청 닫기"><span aria-hidden="true" class="material-icons-round">close</span></button></header>
     <div class="mh-body">
-      <div class="mh-pair"><label>수업일<input type="date" required name="lessonDate"></label>
-        <label>학생명<input required name="student" maxlength="80" autocomplete="off" placeholder="이름 직접 입력"></label></div>
-      <fieldset><legend>수업 시간</legend><small>24시간 기준으로 입력하세요. 예: 1630 → 16:30</small>
+      <p id="mh-instructions">실제로 수업했지만 시수표에 없는 학생을 입력해 주세요. 실무자가 확인한 뒤 시수에 반영합니다.</p>
+      <div class="mh-pair mh-who">
+        <label>수업일<input type="date" required name="lessonDate"></label>
+        <label>학생명<input required name="student" maxlength="80" autocomplete="off" placeholder="이름 직접 입력" autofocus></label>
+      </div>
+      <div class="mh-pair">
+        <label>학교 <small>(선택)</small><input name="school" maxlength="80" autocomplete="off" placeholder="동명이인 구분용"></label>
+        <label>학년 <small>(선택)</small><input name="grade" maxlength="16" autocomplete="off" placeholder="예) 고2"></label>
+      </div>
+      <fieldset><legend>수업 시간 <span id="mh-total" aria-live="polite"></span></legend><small>24시간 기준으로 입력하세요. 1630은 16:30입니다.</small>
         <div class="mh-pair mh-clock"><label>시작<input name="start" inputmode="numeric" maxlength="5" required placeholder="16:00" aria-label="시작 시간"></label>
           <label>종료<input name="end" inputmode="numeric" maxlength="5" required placeholder="18:00" aria-label="종료 시간"></label></div>
         <div class="mh-shortcuts" aria-label="시작 기준 수업 길이"><span>수업 길이</span><button type="button" data-duration="60">1시간</button><button type="button" data-duration="90">1시간 30분</button><button type="button" data-duration="120">2시간</button><button type="button" data-duration="180">3시간</button></div>
       </fieldset>
-      <fieldset><legend>수업 유형</legend><div class="mh-options" id="mh-types"></div></fieldset>
-      <fieldset><legend>출결 상태</legend><div class="mh-options" id="mh-statuses"></div></fieldset>
-      <label>비고 <small>선택</small><textarea name="note" rows="2" maxlength="700" placeholder="실무자가 확인할 내용을 적어 주세요."></textarea></label>
+      <div class="mh-pair">
+        <label>수업 유형<select name="lessonType" required>
+          <option>개별정규</option><option>1:1</option><option>2:1</option><option>3:1</option><option>4:1</option>
+          <option>특강</option><option>추가수업</option><option>무료보충</option><option>직전보강</option>
+        </select></label>
+        <label>출결 상태<select name="attendanceStatus" required>
+          <option>출석</option><option>당일취소</option><option>결석예고</option><option>결석보강</option><option>당취보충</option>
+        </select></label>
+      </div>
+      <label>비고 <small>(선택)</small><textarea name="note" rows="2" maxlength="650" placeholder="과목이나 수업 변경 등 확인할 내용"></textarea></label>
     </div>
-    <footer><span role="status" id="mh-feedback"></span><button type="submit">추가 요청 접수</button></footer>
+    <footer><span role="status" id="mh-feedback"></span><button type="submit">추가 요청 보내기</button></footer>
   </form>
 </dialog>
 <div id="hours-issue-modal" class="modal-backdrop hours-issue-dialog" role="dialog" aria-modal="true" aria-labelledby="hours-issue-title" onkeydown="handleHoursIssueDialogKey(event)" style="display:none;" onclick="if(event.target===this)closeHoursIssueModal()">
   <div class="modal-sheet">
     <div class="hours-issue-dialog-head">
-      <div><div id="hours-issue-title" class="hours-issue-dialog-title">시수 오류 신고</div><div class="hours-issue-dialog-sub">실무자가 신고 내용을 확인하면 이 수업에서 처리 결과를 볼 수 있습니다.</div></div>
+      <div><div id="hours-issue-title" class="hours-issue-dialog-title">시수 오류 신고</div><div class="hours-issue-dialog-sub">아래 수업에서 잘못된 시간이나 출결을 알려 주세요.</div></div>
       <button type="button" class="modal-close" onclick="closeHoursIssueModal()" aria-label="시수 오류 신고 닫기"><span class="material-icons-round" aria-hidden="true">close</span></button>
     </div>
+    <button type="button" id="hours-issue-missing" class="hours-missing-link" aria-haspopup="dialog">
+      <span class="material-icons-round" aria-hidden="true">person_add</span>
+      <span>시수표에 학생이 없나요? <strong>누락 학생 추가 요청</strong></span>
+      <span class="material-icons-round" aria-hidden="true">chevron_right</span>
+    </button>
     <div id="hours-issue-lesson" class="hours-issue-lesson"></div>
     <div class="hours-issue-form">
       <div class="hours-issue-field"><label for="hours-issue-category">오류 구분</label><select id="hours-issue-category"><option value="hours_time">시수·시간</option><option value="student_info">학생·학교·학년</option><option value="lesson_type">수업 유형</option><option value="attendance">출결 상태</option><option value="other">기타</option></select></div>
@@ -5108,7 +5127,7 @@
     <div class="hours-head">
       <h2 class="hours-title">시수 조회</h2>
       <div class="hours-toolbar">
-        <button type="button" class="hh-toggle" onclick="HoursStatsPage.close(false); toggleHoursHistory()" aria-expanded="false" id="hh-toggle">변경 이력</button>
+        <button type="button" class="hh-toggle" onclick="HoursStatsPage.close(false); toggleHoursHistory()" aria-expanded="false" id="hh-toggle"><span class="material-icons-round" aria-hidden="true">history</span>변경 이력</button>
         <div class="hours-view-toggle" role="group" aria-label="시수 조회 보기 전환">
           <button id="hours-view-mobile" type="button" class="hours-view-btn" onclick="setHoursLayoutPreview('mobile')" title="모바일 보기" aria-label="모바일 보기">
             <span class="material-icons-round" aria-hidden="true">smartphone</span>
@@ -5151,30 +5170,33 @@
           <span id="monthly-total" class="hours-month-total">0.0 H</span>
         </button>
         <div id="stats-section"></div>
-        <details class="hours-period-details">
-          <summary>최근 2개월 합계<span class="material-icons-round" aria-hidden="true">expand_more</span></summary>
-          <div id="hours-period-note" class="portal-period-note" aria-live="polite"></div>
-        </details>
+        <div class="hours-summary-footer">
+          <div id="hours-consent-progress" aria-label="이달의 시수 동의 현황" role="group"></div>
+          <details class="hours-period-details">
+            <summary>최근 2개월 합계<span class="material-icons-round" aria-hidden="true">expand_more</span></summary>
+            <div id="hours-period-note" class="portal-period-note" aria-live="polite"></div>
+          </details>
+        </div>
       </section>
       <section id="hours-stats-page" aria-labelledby="hours-stats-title" hidden></section>
       <section class="hours-calendar-panel">
         <div class="calendar-header">
-          <button class="nav-btn" type="button" aria-label="이전 달" onclick="changeMonth(-1)"><span class="material-icons-round">chevron_left</span></button>
-          <div style="display:flex; align-items:center; gap:5px;">
+          <div class="hours-calendar-nav">
+            <button class="nav-btn" type="button" aria-label="이전 달" onclick="changeMonth(-1)"><span class="material-icons-round" aria-hidden="true">chevron_left</span></button>
             <div class="month-title" id="cal-title"></div>
-            <button class="refresh-btn" type="button" aria-label="시수 새로고침" onclick="refreshCurrentHours()"><span class="material-icons-round" style="font-size:20px;">autorenew</span></button>
+            <button class="nav-btn" type="button" aria-label="다음 달" onclick="changeMonth(1)"><span class="material-icons-round" aria-hidden="true">chevron_right</span></button>
           </div>
-          <button class="nav-btn" type="button" aria-label="다음 달" onclick="changeMonth(1)"><span class="material-icons-round">chevron_right</span></button>
+          <div class="hours-calendar-nav">
+            <button type="button" class="hours-today" onclick="showTodayHours()">오늘</button>
+            <button class="refresh-btn" type="button" aria-label="시수 새로고침" title="시수 새로고침" onclick="refreshCurrentHours()"><span class="material-icons-round" aria-hidden="true">refresh</span></button>
+          </div>
         </div>
         <p id="hours-upload-note" class="hours-upload-note" role="status"></p>
         <div class="hours-cal-unit-note" aria-hidden="true">단위 · 시간</div>
         <div class="calendar-grid" id="cal-grid"></div>
       </section>
       <section class="hours-detail-panel">
-        <div class="hours-detail-tools">
-          <button type="button" class="hours-back-calendar" onclick="focusHoursCalendarDay()"><span aria-hidden="true" class="material-icons-round">arrow_upward</span>달력으로</button>
-          <div class="missing-hours-entry" hidden id="missing-hours-entry"><button type="button" id="missing-hours-open">＋ 시수 추가 요청</button></div>
-        </div>
+        <button type="button" class="hours-back-calendar" onclick="focusHoursCalendarDay()"><span aria-hidden="true" class="material-icons-round">arrow_upward</span>달력으로</button>
         <div class="modal-body" id="daily-detail" tabindex="-1" role="region" aria-label="선택한 날짜의 수업 시간표"></div>
         <div id="hours-issue-notices" class="hours-issue-notices" aria-live="polite"></div>
       </section>
@@ -5960,13 +5982,13 @@
 <script src="portal-admin-ui.js?v=2"></script>
 <link rel="stylesheet" href="portal-period.css?v=573">
 <link rel="stylesheet" href="portal-checkout-insights.css?v=582">
-<script src="hours-consent.js?v=582"></script>
+<script src="hours-consent.js?v=584"></script>
 <script src="portal-checkout-insights.js?v=582"></script>
 <script src="portal-period.js?v=1"></script>
 <script src="./student-gender-icons.js?v=530"></script>
 <script src="./enrollment-grades.js?v=532"></script>
 <script src="./portal-runtime-config.js?v=527"></script>
-<script src="./portal-release-notes.js?v=583"></script>
+<script src="./portal-release-notes.js?v=584"></script>
 <script src="./portal-direct-bootstrap.js?v=566"></script>
 <script src="./access-upload-direct.js?v=519"></script>
 <script src="./access-dashboard-direct.js?v=intranet-combined-20260911"></script>
@@ -6620,7 +6642,7 @@
   window.appState.teacherHoursDashboardPending = window.appState.teacherHoursDashboardPending || {};
   window.appState.studentStatsWarmupStarted = window.appState.studentStatsWarmupStarted || false;
   window.appState.studentManagementWarmupStarted = window.appState.studentManagementWarmupStarted || false;
-  const APP_VERSION = 'v583';
+  const APP_VERSION = 'v584';
   const SYNCHRO_PORTAL_API_URL = 'https://synchro-s.vercel.app/api/portal/student-timetables';
   const TEACHER_PORTAL_FIREBASE_CONFIG = {
     apiKey: 'AIzaSyCFM21ZxgwIYwmjRPaAOp5bL9Kprqiyppg',
@@ -6673,8 +6695,10 @@
   let teacherHoursIssueRows = [];
   let hoursIssueReadSequence = 0;
   let hoursIssueListViewKey = '';
+  let hoursIssueReadState = 'idle';
   let teacherHoursIssueMap = new Map();
   let activeTeacherHoursIssueItem = null;
+  let activeIssueViewKey = '';
   let hoursIssueOpener = null;
   let teacherHoursIssueSubmitPending = false;
   let teacherHoursIssueInboxRows = [];
@@ -7064,7 +7088,22 @@
     return ['lesson', date, teacher, student, formatTimeCompact(start), formatTimeCompact(end)].map(normalizeTeacherHoursIssueIdentityText_).join('|');
   }
 
+  function isMissingStudentReport_(report) {
+    return !!report?.lessonFingerprint?.startsWith('missing:');
+  }
+
+  function hoursIssueDescription_(row) {
+    const text = String(row.issueText || '');
+    return isMissingStudentReport_(row) ? text.replace(/^\[(?:시수 추가 요청|누락 학생 추가 요청)\][^\n]*\n/, '') : text;
+  }
+
+  function pendingHoursIssue_(date) {
+    return teacherHoursIssueRows.some(row => row.lessonDate === date && ['received','held'].includes(row.workflowStatus));
+  }
+
   function getTeacherHoursIssueKeysForReport_(report) {
+    // An addition request must not block a correction to a similarly named lesson.
+    if (isMissingStudentReport_(report)) return [];
     const keys = [];
     if (report && report.lessonFingerprint) keys.push('fingerprint|' + report.lessonFingerprint);
     if (report && report.attendanceLogId) keys.push('attendance|' + report.attendanceLogId);
@@ -7106,23 +7145,31 @@
   function renderTeacherHoursIssueNotices_() {
     const host = document.getElementById('hours-issue-notices');
     if (!host) return;
-    const rows = teacherHoursIssueRows.filter(function(row) { return row.lessonFingerprint.startsWith('missing:') || Boolean(String(row.staffMessage || '').trim()); }).sort(function(a, b) {
+    const selected = selectedDay && toYmdKey(currentYear, currentMonth, selectedDay);
+    const rows = teacherHoursIssueRows.slice().sort(function(a, b) {
+      if ((a.lessonDate === selected) !== (b.lessonDate === selected)) return a.lessonDate === selected ? -1 : 1;
       return Date.parse(b.handledAt || b.updatedAt || b.createdAt || 0) - Date.parse(a.handledAt || a.updatedAt || a.createdAt || 0);
     });
-    host.innerHTML = rows.map(function(row) {
+    const error = hoursIssueReadState === 'failed' ? '<p class="hours-issue-warning">최신 신고 내역을 확인하지 못했습니다. <button type="button" onclick="loadTeacherHoursIssueReports()">다시 조회</button></p>' : '';
+    const contents = rows.map(function(row) {
       const day = Number(String(row.lessonDate || '').slice(-2)) || 0;
-      return `<button type="button" class="hours-issue-notice" onclick="selectTeacherHoursIssueNoticeDate_(${day})">
-        <span class="hours-issue-notice-head"><span class="hours-issue-notice-title"><span class="material-icons-round">mark_chat_read</span>${row.lessonFingerprint.startsWith('missing:') ? '시수 추가 요청' : '실무자 회신'} · ${renderPortalStudentName_(row.studentName || '수업', row)}</span><span class="hours-issue-notice-date">${escapeHtml_(row.lessonDate || '')} · ${escapeHtml_(getTeacherHoursIssueStatusLabel_(row.workflowStatus))}</span></span>
-        <span class="hours-issue-notice-message">${escapeHtml_(row.staffMessage || row.issueText)}</span>
+      const missing = isMissingStudentReport_(row);
+      return `<button type="button" class="hours-issue-notice" data-current="${row.lessonDate===selected}" onclick="selectTeacherHoursIssueNoticeDate_(${day})">
+        <span class="hours-issue-notice-head"><span class="hours-issue-notice-title"><span class="material-icons-round" aria-hidden="true">${missing?'person_add':'chat_bubble_outline'}</span>${missing ? '누락 학생 추가 요청' : '시수 오류 신고'} · ${renderPortalStudentName_(row.studentName || '수업', row)}</span><span class="hours-issue-notice-date">${escapeHtml_(row.lessonDate || '')} · ${escapeHtml_(getTeacherHoursIssueStatusLabel_(row.workflowStatus))}</span></span>
+        <span class="hours-issue-notice-message">${escapeHtml_(hoursIssueDescription_(row))}</span>
+        ${row.staffMessage ? `<span class="hours-issue-notice-message reply">실무자 회신 · ${escapeHtml_(row.staffMessage)}</span>` : ''}
       </button>`;
-    }).join('');
+    });
+    const currentCount = rows.filter(row => row.lessonDate === selected).length;
+    const older = contents.length - currentCount;
+    const wasOpen = host.querySelector('details')?.open;
+    const html = error + contents.slice(0,currentCount).join('') + (older ? `<details${wasOpen ? ' open' : ''}><summary>이달의 다른 신고·요청 ${older}건</summary>${contents.slice(currentCount).join('')}</details>` : '');
+    if (html !== host._hoursHtml) { host.innerHTML = html; host._hoursHtml = html; }
   }
 
   function selectTeacherHoursIssueNoticeDate_(day) {
     if (!day) return;
-    selectDate(day);
-    const detail = document.getElementById('daily-detail');
-    if (detail) detail.scrollIntoView({ behavior:'smooth', block:'nearest' });
+    focusHoursDetailDay_(day);
   }
 
   function currentHoursViewKey() {
@@ -7134,6 +7181,7 @@
     const sequence = ++hoursIssueReadSequence;
     if (hoursIssueListViewKey !== viewKey) {
       hoursIssueListViewKey = viewKey;
+      hoursIssueReadState = 'loading';
       teacherHoursIssueRows = [];
       rebuildTeacherHoursIssueMap_();
     }
@@ -7145,11 +7193,21 @@
       teacherName: isAdminMode ? (viewTeacherName || currentUser.name || '') : (currentUser.name || '')
     }, { timeoutMs: 10000, retries: 1 }).then(function(result) {
       if (sequence !== hoursIssueReadSequence || viewKey !== currentHoursViewKey()) return [];
-      teacherHoursIssueRows = (result && Array.isArray(result.rows) ? result.rows : []).map(normalizeTeacherHoursIssueReport_);
+      if (result?.success === false || !Array.isArray(result?.rows)) throw new Error('시수 오류 신고 내역을 확인하지 못했습니다.');
+      hoursIssueReadState = 'ready';
+      teacherHoursIssueRows = result.rows.map(normalizeTeacherHoursIssueReport_);
       rebuildTeacherHoursIssueMap_();
+      if (!hoursPanelLoading) renderCalendar(currentYear, currentMonth);
       if (opts.render !== false && selectedDay !== null) rerenderSelectedHoursDetail();
       return teacherHoursIssueRows;
     }).catch(function(error) {
+      if (sequence !== hoursIssueReadSequence || viewKey !== currentHoursViewKey()) return [];
+      hoursIssueReadState = 'failed';
+      renderTeacherHoursIssueNotices_();
+      if (!hoursPanelLoading) {
+        renderCalendar(currentYear, currentMonth);
+        if (selectedDay !== null) rerenderSelectedHoursDetail();
+      }
       console.warn('Teacher hours issue reports failed', error);
       return teacherHoursIssueRows;
     });
@@ -7159,7 +7217,9 @@
     return ({ received:'접수', held:'보류', applied:'적용', rejected:'미적용' })[String(status || '')] || '접수';
   }
 
-  function getTeacherHoursIssueCategoryLabel_(category) {
+  function getTeacherHoursIssueCategoryLabel_(row) {
+    if (isMissingStudentReport_(row)) return '누락 학생 추가 요청';
+    const category = row.issueCategory;
     return ({ hours_time:'시수·시간', student_info:'학생 정보', lesson_type:'수업 유형', attendance:'출결 상태', other:'기타' })[String(category || '')] || '기타';
   }
 
@@ -7175,17 +7235,20 @@
       rowId ? row.attendanceLogId === rowId : getClassRowKey(row) === key
     );
     if (!item) return showToast('선택한 수업 정보를 찾지 못했습니다.', 'error');
-    activeTeacherHoursIssueItem = item;
-    hoursIssueOpener = document.activeElement;
     const existing = getTeacherHoursIssueForItem_(item);
+    if ((currentUser.staffReadOnly || item.dateKey > window.HoursUploadDays.today()) && !existing) return;
+    activeTeacherHoursIssueItem = item;
+    activeIssueViewKey = currentHoursViewKey();
+    hoursIssueOpener = document.activeElement;
     const school = String(item.school || getStudentMetaForItem(item).school || '-');
     const grade = String(item.grade || getStudentMetaForItem(item).grade || '-');
     document.getElementById('hours-issue-lesson').innerHTML = `
-      <div class="hours-issue-meta"><span>강사 / 학생</span><strong>${renderPortalTeacher_(item.teacher || viewTeacherName || currentUser.name || '-', item.subject)} · ${renderPortalStudentName_(item.student || '-', item)}</strong></div>
-      <div class="hours-issue-meta"><span>학교 / 학년</span><strong>${renderPortalSchool_(school)} · ${escapeHtml_(grade)}</strong></div>
-      <div class="hours-issue-meta"><span>수업일 / 시간</span><strong>${escapeHtml_(item.dateKey || '-')} · ${escapeHtml_(getDisplayTimeRange(item))}</strong></div>
-      <div class="hours-issue-meta"><span>유형 / 인정 시수</span><strong>${escapeHtml_(getClassTypeLabel(item))} · ${formatRecognizedHours(getCalculatedHours(item))}H</strong></div>`;
-    const pending = existing && ['received','held'].includes(existing.workflowStatus);
+      <div class="hours-issue-meta"><span>강사 · 학생</span><strong>${renderPortalTeacher_(item.teacher || viewTeacherName || currentUser.name || '-', item.subject)} · ${renderPortalStudentName_(item.student || '-', item)}</strong></div>
+      <div class="hours-issue-meta"><span>학교 · 학년</span><strong>${renderPortalSchool_(school)} · ${escapeHtml_(grade)}${/^[1-6]$/.test(grade) ? '학년' : ''}</strong></div>
+      <div class="hours-issue-meta"><span>수업일 · 시간</span><strong><time>${escapeHtml_(item.dateKey || '-')}</time><time>${escapeHtml_(getHoursTimelineTimes(item).range || '시간 미등록')}</time></strong></div>
+      <div class="hours-issue-meta"><span>유형 · 인정 시수</span><strong>${escapeHtml_(getStudentLessonTypeInfo(item).label)} · ${formatRecognizedHours(getCalculatedHours(item))}H</strong></div>`;
+    const pending = currentUser.staffReadOnly || item.dateKey > window.HoursUploadDays.today() || (existing && ['received','held'].includes(existing.workflowStatus));
+    document.getElementById('hours-issue-missing').hidden = currentUser.staffReadOnly || item.dateKey > window.HoursUploadDays.today();
     const category = document.getElementById('hours-issue-category');
     const description = document.getElementById('hours-issue-text');
     category.value = existing ? existing.issueCategory : 'hours_time';
@@ -7197,6 +7260,10 @@
     submit.hidden = Boolean(pending);
     submit.textContent = '신고 접수';
     const dialog = document.getElementById('hours-issue-modal');
+    dialog.querySelector('.hours-issue-dialog-sub').textContent = pending
+      ? '접수한 내용입니다. 처리 결과는 수업일별 신고 내역에서 확인할 수 있습니다.'
+      : '아래 수업에서 잘못된 시간이나 출결을 알려 주세요.';
+    dialog.querySelector('.modal-sheet').scrollTop = 0;
     dialog.style.display = 'flex';
     dialog.querySelector('.modal-close').focus({preventScroll:true});
   }
@@ -7218,14 +7285,17 @@
   function closeHoursIssueModal() {
     if (teacherHoursIssueSubmitPending) return;
     activeTeacherHoursIssueItem = null;
+    activeIssueViewKey = '';
     document.getElementById('hours-issue-modal').style.display = 'none';
     if (hoursIssueOpener?.isConnected) hoursIssueOpener.focus({preventScroll:true});
     hoursIssueOpener = null;
   }
 
   function submitHoursIssueReport() {
-    if (teacherHoursIssueSubmitPending || !activeTeacherHoursIssueItem) return;
+    if (teacherHoursIssueSubmitPending || !activeTeacherHoursIssueItem || currentUser.staffReadOnly) return;
+    if (activeIssueViewKey !== currentHoursViewKey()) return closeHoursIssueModal();
     const item = activeTeacherHoursIssueItem;
+    if (item.dateKey > window.HoursUploadDays.today()) return;
     const viewKey = currentHoursViewKey();
     const fingerprint = getClassRowKey(item);
     const existing = getTeacherHoursIssueForItem_(item);
@@ -7250,6 +7320,8 @@
     };
     const button = document.getElementById('hours-issue-submit');
     teacherHoursIssueSubmitPending = true;
+    const missingButton = document.getElementById('hours-issue-missing');
+    missingButton.disabled = true;
     if (button) { button.disabled = true; button.textContent = '서버에 접수 중…'; }
     portalApi.setRoute('submitTeacherHoursIssueReport', 'supabase');
     portalApi.call('submitTeacherHoursIssueReport', payload, { timeoutMs: 30000, retries: 1 }).then(function(result) {
@@ -7258,15 +7330,18 @@
       if (viewKey === currentHoursViewKey()) {
         teacherHoursIssueRows = teacherHoursIssueRows.filter(row => row.id !== report.id).concat(report);
         rebuildTeacherHoursIssueMap_();
+        renderCalendar(currentYear, currentMonth);
         loadTeacherHoursIssueReports({ render: true });
       }
       teacherHoursIssueSubmitPending = false;
+      missingButton.disabled = false;
       if (button) { button.disabled = false; button.textContent = '신고 접수'; }
       closeHoursIssueModal();
       if (selectedDay !== null) selectDate(selectedDay);
       showToast(result.duplicate ? '이미 접수된 제보를 확인했습니다.' : '시수 오류가 실무자에게 접수되었습니다.');
     }).catch(function(error) {
       teacherHoursIssueSubmitPending = false;
+      missingButton.disabled = false;
       if (button) { button.disabled = false; button.textContent = '다시 접수'; }
       showToast('오류 제보를 저장하지 못했습니다. 입력 내용은 유지됩니다. ' + ((error && error.message) || ''), 'error');
     });
@@ -8417,13 +8492,17 @@
     return isSignedLocal(dateKey);
   }
 
-  function hasUnsignedHoursAgreement(dayItems, year, month0, day) {
+  function hasHoursToSign_(dayItems) {
     const rows = Array.isArray(dayItems) ? dayItems : [];
-    const hasValidClass = rows.some(function(item) {
+    return rows.some(function(item) {
       return item && item.status !== '당일취소' && !(String(item.status || '').includes('예고') && String(String(item.status || '')) !== '결석예고 · 실제 대체수업') && getCalculatedHours(item) > 0;
     });
-    if (!hasValidClass) return false;
-    if (hoursAgreementSyncing) return false;
+  }
+
+  function hasUnsignedHoursAgreement(dayItems, year, month0, day) {
+    if (!hasHoursToSign_(dayItems)) return false;
+    // Pending corrections are exempt. Wait for their list before flagging a day.
+    if (hoursAgreementSyncing || hoursIssueReadState === 'loading' || hoursIssueReadState === 'failed') return false;
     const dateKey = toYmdKey(year, month0, day);
     return !isHoursAgreementSigned(dateKey);
   }
@@ -8507,9 +8586,11 @@
     const draft = ensureLogDraft(item);
     const isMiss = draft.logStatus === '미제출';
     const report = getTeacherHoursIssueForItem_(item);
-    const reportAction = !report ? '시수 오류 신고'
+    const reportAction = currentUser.staffReadOnly ? '신고 확인' : !report ? '시수 오류 신고'
       : ['applied', 'rejected'].includes(report.workflowStatus) ? '다시 신고' : '신고 확인';
-    const disabled = hours <= 0 ? 'disabled' : '';
+    const future = item.dateKey > window.HoursUploadDays.today();
+    const canSetLog = hours > 0 && !future && !currentUser.staffReadOnly;
+    const canOpenIssue = (!currentUser.staffReadOnly && !future) || !!report;
     return `<article class="hours-timeline-lesson" data-row-key="${escapeHtml_(key)}">
       <div class="hours-lesson-person">
         <span class="class-student">${renderPortalStudentName_(item.student, item)}</span>
@@ -8519,12 +8600,12 @@
         </div>
       </div>
       <strong class="class-hours">${formatRecognizedHours(hours, 0)}<small>H</small></strong>
-      <div class="log-toggle" role="group" aria-label="${escapeHtml_(item.student)} 수업 기록">
-        <button type="button" class="log-btn submit ${!isMiss ? 'active' : ''}" aria-pressed="${!isMiss}" ${disabled} onclick='setClassLogStatus(${safeKey},"제출")'>제출</button>
-        <button type="button" class="log-btn miss ${isMiss ? 'active' : ''}" aria-pressed="${isMiss}" ${disabled} onclick='setClassLogStatus(${safeKey},"미제출")'>미제출</button>
-        <button type="button" class="log-btn issue ${report ? 'active' : ''}" data-attendance-id="${escapeHtml_(item.attendanceLogId)}" onclick='openHoursIssueModal(${safeKey}, this.dataset.attendanceId)'>${reportAction}</button>
-      </div>
-      ${isMiss && !disabled ? `<input class="log-reason" data-row-key="${escapeHtml_(key)}" aria-label="미제출 사유" placeholder="미제출 사유" value="${escapeHtml_(draft.reason)}" oninput='setClassLogReason(${safeKey}, this.value)'>` : ''}
+      ${canSetLog || canOpenIssue ? `<div class="log-toggle" role="group" aria-label="${escapeHtml_(item.student)} 수업 기록">
+        ${canSetLog ? `<button type="button" class="log-btn submit ${!isMiss ? 'active' : ''}" aria-pressed="${!isMiss}" onclick='setClassLogStatus(${safeKey},"제출")'>제출</button>
+        <button type="button" class="log-btn miss ${isMiss ? 'active' : ''}" aria-pressed="${isMiss}" onclick='setClassLogStatus(${safeKey},"미제출")'>미제출</button>` : ''}
+        ${canOpenIssue ? `<button type="button" class="log-btn issue ${report ? 'active' : ''}" aria-haspopup="dialog" aria-label="${escapeHtml_(item.student)} ${reportAction}" data-attendance-id="${escapeHtml_(item.attendanceLogId)}" onclick='openHoursIssueModal(${safeKey}, this.dataset.attendanceId)'>${reportAction}</button>` : ''}
+      </div>` : ''}
+      ${isMiss && canSetLog ? `<input class="log-reason" data-row-key="${escapeHtml_(key)}" aria-label="미제출 사유" placeholder="미제출 사유" value="${escapeHtml_(draft.reason)}" oninput='setClassLogReason(${safeKey}, this.value)'>` : ''}
       ${buildTeacherHoursIssueStateHtml_(report)}
     </article>`;
   }
@@ -8554,19 +8635,31 @@
     const waitingForUpload = missingUpload && !list.length;
     const signed = isHoursAgreementSigned(dayKey);
     const weekday = getWeekdayKor(new Date(currentYear, currentMonth, day));
-    const needsConsent = hasUnsignedHoursAgreement(list, currentYear, currentMonth, day);
+    const future = dayKey > window.HoursUploadDays.today();
+    const needsConsent = !future && hasUnsignedHoursAgreement(list, currentYear, currentMonth, day);
+    const inReview = pendingHoursIssue_(dayKey);
+    const canRequest = !future && currentUser.uid && !currentUser.staffReadOnly;
     let h = `<header class="day-summary-box">
       <div class="day-summary-left">
         <h3 class="day-label">${currentMonth + 1}월 ${day}일 <span>${weekday}요일</span></h3>
         <div class="hours-day-meta">${waitingForUpload ? '출결 대기' : '수업 ' + list.length + '건'}
-          ${needsConsent ? '<span class="hours-day-pill missing">동의 필요</span>' : signed ? '<span class="hours-day-pill signed">동의 완료</span>' : ''}
+          ${inReview ? '<span class="hours-day-pill reviewing">신고 처리 중</span>' : needsConsent ? '<span class="hours-day-pill missing">동의 필요</span>' : ''}
+          ${signed ? '<span class="hours-day-pill signed">동의 완료</span>' : ''}
         </div>
       </div>
       <div class="day-summary-right">
         <span class="day-summary-kicker">인정 합계</span>
         <strong class="day-total">${waitingForUpload ? '집계 대기' : formatRecognizedHours(sum) + 'H'}</strong>
       </div>
+      ${canRequest ? `<button id="missing-hours-open" class="hours-missing-link" type="button" aria-haspopup="dialog" onclick="PortalMissingHours.open('${dayKey}')"><span class="material-icons-round" aria-hidden="true">person_add</span>누락 학생 추가 요청</button>` : ''}
     </header>`;
+    if (inReview) {
+      const guidance = dayKey >= '2027-01-01' && !signed
+        ? '처리 중인 날짜는 이용 제한에서 제외됩니다. 처리 결과를 확인한 뒤 동의해 주세요.'
+        : '실무자가 확인 중입니다. 접수 내역에서 처리 결과를 확인하세요.';
+      h += `<div class="hours-review-info"><span>${guidance}</span><button type="button" class="hours-day-review" onclick="focusHoursIssueNotices_()">접수 내역 보기<span class="material-icons-round" aria-hidden="true">arrow_downward</span></button></div>`;
+    }
+    if (currentUser.staffReadOnly && !future) h += '<p class="hours-view-only">조회 전용 · 시수 동의와 누락 학생 요청은 강사 본인 화면에서 할 수 있습니다.</p>';
     if (missingUpload) {
       h += '<p class="hours-day-upload-note">이 날짜에는 학원 출결을 업로드한 이력이 없습니다. 업로드 후 시수를 다시 확인해 주세요.</p>';
       if (!list.length) return h;
@@ -8583,11 +8676,12 @@
     const starts = [...slots.keys()].sort((a, b) => (a ?? Infinity) - (b ?? Infinity));
     h += `<ol class="hours-timeline" aria-label="시간대별 수업">${starts.map(start => renderHoursTimeSlot(start, slots.get(start))).join('')}</ol>`;
 
-    if (!list.some(item => getCalculatedHours(item) > 0)) return h;
+    if (future || (currentUser.staffReadOnly && !signed) || !hasHoursToSign_(list)) return h;
     const consentOnly = !signed && dayKey >= '2027-01-01' && !currentUser?.isAdmin && !currentUser?.staffReadOnly;
-    h += `<div class="daily-submit-wrap">
-      ${consentOnly ? '<button type="button" class="btn-log-submit consent-only" onclick="SeduHoursConsent.review(\'' + dayKey + '\')">시수만 확인하고 동의하기</button><p class="consent-only-help">전화상담으로 대체한 경우에도 수업일지 상태를 변경하지 않고 동의할 수 있습니다.</p>' : ''}
-      <button id="daily-class-log-submit-${day}" class="btn-log-submit" onclick="submitDailyClassLogs(${day})"><span class="submit-pen">✍</span>${signed ? '수업 기록 수정 후 다시 서명하기' : '수업일지 상태 저장 및 시수 동의'}</button>
+    const submitLabel = signed ? '수업 기록 수정 후 다시 서명하기' : '수업일지 상태 저장 및 시수 동의';
+    h += `<div class="daily-submit-wrap${inReview ? ' awaiting-review' : ''}">
+      ${consentOnly && !inReview ? '<button type="button" class="btn-log-submit consent-only" onclick="SeduHoursConsent.review(\'' + dayKey + '\')">시수만 확인하고 동의하기</button><p class="consent-only-help">전화상담으로 대체한 경우에도 수업일지 상태를 변경하지 않고 동의할 수 있습니다.</p>' : ''}
+      ${currentUser.staffReadOnly ? '' : `<button id="daily-class-log-submit-${day}" class="btn-log-submit" data-retry-label="${submitLabel}" onclick="submitDailyClassLogs(${day})"><span aria-hidden="true" class="material-icons-round submit-pen">draw</span>${submitLabel}</button>`}
       <div class="submit-sign">
         ${currentMonth + 1}월 ${day}일의 출결과 인정 시수에 동의합니다.
         <div class="submit-signature">
@@ -8604,6 +8698,7 @@
 
   function submitDailyClassLogs(day) {
     if(currentUser && currentUser.staffReadOnly) return showToast('실무자는 결산 내역 조회만 가능합니다.', 'warning');
+    if (toYmdKey(currentYear, currentMonth, day) > window.HoursUploadDays.today()) return;
     const uid = currentUser.uid;
     const viewKey = currentHoursViewKey();
     const pendingKey = viewKey + '|' + day;
@@ -8637,9 +8732,8 @@
     const submitButton = document.getElementById(`daily-class-log-submit-${day}`);
     classLogSubmitInFlight.add(pendingKey);
     if (submitButton) {
-      submitButton.dataset.retryLabel = submitButton.textContent.replace('✍', '').trim();
       submitButton.disabled = true;
-      submitButton.innerHTML = '<span class="submit-pen">✍</span>시수 동의 저장 중…';
+      submitButton.innerHTML = '<span aria-hidden="true" class="material-icons-round submit-pen">hourglass_top</span>시수 동의 저장 중…';
     }
     showLoading(true, {
       text: '시수 동의를 저장하고 있습니다',
@@ -8666,7 +8760,7 @@
       const savedButton = document.getElementById(`daily-class-log-submit-${day}`);
       if (savedButton) {
         savedButton.disabled = true;
-        savedButton.innerHTML = '<span class="submit-pen">✓</span>시수 동의 완료';
+        savedButton.innerHTML = '<span aria-hidden="true" class="material-icons-round submit-pen">check_circle</span>시수 동의 완료';
       }
       if (res.firebaseSynced === false) showToast('시수 동의는 완료됐습니다. Firebase 백업은 지연 중입니다.', 'warning');
       else showToast(`${res.hoursAgreement.date || rows[0].date} 시수 동의를 완료했습니다.`);
@@ -8695,7 +8789,7 @@
     const button = document.getElementById(`daily-class-log-submit-${day}`);
     if (!button) return;
     button.disabled = false;
-    button.innerHTML = '<span class="submit-pen">✍</span>' + (button.dataset.retryLabel || '선택한 날짜의 수업 결산 서명하기');
+    button.innerHTML = '<span aria-hidden="true" class="material-icons-round submit-pen">draw</span>' + escapeHtml_(button.dataset.retryLabel || '수업일지 상태 저장 및 시수 동의');
   }
 
   // Function Hoisting
@@ -8884,7 +8978,7 @@
   }
 
   function openLink(k){
-    if(k==='grades'){window.openPortalGradeGuide();return;}
+    if(k==='grades'){document.getElementById('ph-grade-link').click();return;}
     if(k==='log' && window.PORTAL_LESSON_LOGS_ENABLED === true && window.openPortalLessonLogs){window.openPortalLessonLogs();return;}
     const url = currentTeacherLink_(k);
     if(url) window.open(url,'_blank','noopener,noreferrer');
@@ -10339,12 +10433,17 @@ window.SeduHubAdapter={
       },
       onLogout(){ auth.signOut().finally(()=>location.reload()); },
       onMessage(text){ showToast(text); },
+      onMissing(date, teacher){
+        return window.PortalMissingHours.fromConsent(date, teacher, r);
+      },
+      onDispose(){ window.PortalMissingHours?.cancelReview(); },
       onSigned(date,at){
         if (currentUser?.uid !== r.firebaseUid) return;
-        confirmHoursAgreementInCaches(date,r.name,at);
         if (selectedDay && toYmdKey(currentYear,currentMonth,selectedDay)===date) {
-          renderCalendar(currentYear,currentMonth);
-          selectDate(selectedDay);
+          playSubmitStamp(selectedDay,at);
+        } else {
+          confirmHoursAgreementInCaches(date,r.name,at);
+          if (date.startsWith(toYmdKey(currentYear,currentMonth,1).slice(0,7))) renderCalendar(currentYear,currentMonth);
         }
       },
       onReported(){ if (currentUser?.uid===r.firebaseUid && selectedDay) refreshCurrentHours(); }
@@ -11751,7 +11850,7 @@ window.SeduHubAdapter={
   function renderTeacherHoursIssueInbox(searchOnly) {
     const query = String(document.getElementById('supabase-issues-search')?.value || '').normalize('NFKC').toLowerCase();
     const rows = teacherHoursIssueInboxRows.filter(function(row) {
-      return !query || [row.teacherName,row.studentName,row.studentSchool,row.studentGrade,row.issueText,getTeacherHoursIssueCategoryLabel_(row.issueCategory)].join(' ').normalize('NFKC').toLowerCase().includes(query);
+      return !query || [row.teacherName,row.studentName,row.studentSchool,row.studentGrade,row.lessonDate,row.issueText,getTeacherHoursIssueCategoryLabel_(row)].join(' ').normalize('NFKC').toLowerCase().includes(query);
     });
     const pendingCount = teacherHoursIssueInboxRows.filter(row => ['received','held'].includes(row.workflowStatus)).length;
     const badge = document.getElementById('supabase-issues-tab-count');
@@ -11768,8 +11867,8 @@ window.SeduHubAdapter={
       const selected = row.id === selectedTeacherHoursIssueId ? ' selected' : '';
       return `<button type="button" class="issue-item${selected}" aria-pressed="${!!selected}" data-issue-id="${escapeHtml_(row.id)}" onclick="selectTeacherHoursIssueInboxRow(this.dataset.issueId)">
         <span class="issue-item-top"><span class="issue-workflow-chip ${escapeHtml_(row.workflowStatus)}">${escapeHtml_(getTeacherHoursIssueStatusLabel_(row.workflowStatus))}</span>
-        <strong>${escapeHtml_(getTeacherHoursIssueCategoryLabel_(row.issueCategory))}</strong><small>${escapeHtml_(row.lessonDate)}</small></span>
-        <span class="issue-excerpt">${escapeHtml_(row.issueText || '-')}</span>
+        <strong>${escapeHtml_(getTeacherHoursIssueCategoryLabel_(row))}</strong><small>${escapeHtml_(row.lessonDate)}</small></span>
+        <span class="issue-excerpt">${escapeHtml_(hoursIssueDescription_(row) || '-')}</span>
         <span class="issue-people">${renderPortalStudentName_(row.studentName || '-', row)} · ${renderPortalTeacher_(row.teacherName || '-', row.subject, true)}</span>
       </button>`;
     }).join('') : '<div class="hours-empty-state">조건에 맞는 시수 오류 제보가 없습니다.</div>';
@@ -11796,15 +11895,17 @@ window.SeduHubAdapter={
       return;
     }
     editor.innerHTML = `<span class="issue-workflow-chip ${escapeHtml_(row.workflowStatus)}">${escapeHtml_(getTeacherHoursIssueStatusLabel_(row.workflowStatus))}</span>
-      <h3>${renderPortalStudentName_(row.studentName, row)} · ${escapeHtml_(getTeacherHoursIssueCategoryLabel_(row.issueCategory))}</h3>
-      <p class="issue-message">${escapeHtml_(row.issueText)}</p>
+      <h3>${renderPortalStudentName_(row.studentName, row)} · ${escapeHtml_(getTeacherHoursIssueCategoryLabel_(row))}</h3>
+      <p class="issue-message">${escapeHtml_(hoursIssueDescription_(row))}</p>
       <dl class="issue-facts">
-        <dt>수업</dt><dd>${escapeHtml_(row.lessonDate)} · ${escapeHtml_([row.startTime,row.endTime].filter(Boolean).join('~'))} · ${Number(row.hours || 0).toFixed(1)}H</dd>
+        <dt>수업</dt><dd>${escapeHtml_(row.lessonDate)} · ${escapeHtml_([row.startTime,row.endTime].filter(Boolean).join('~'))} · ${formatRecognizedHours(row.hours)}H</dd>
+        <dt>출결</dt><dd>${escapeHtml_(row.attendanceStatus || '-')}</dd>
         <dt>담당 강사</dt><dd>${renderPortalTeacher_(row.teacherName, row.subject, true)} · ${renderPortalSubject_(row.subject)} ${escapeHtml_(row.lessonType)}</dd>
         <dt>학교·학년</dt><dd>${escapeHtml_([row.studentSchool,row.studentGrade].filter(Boolean).join(' · ') || '-')}</dd>
         <dt>접수 시각</dt><dd>${escapeHtml_(formatTeacherHoursIssueDateTime_(row.createdAt))}</dd>
       </dl>
       <h4>처리 결과</h4>
+      ${isMissingStudentReport_(row) ? '<p class="issue-message">처리 상태를 저장해도 시수표에는 수업이 추가되지 않습니다. 인트라넷에서 출결을 반영한 후 적용으로 변경해 주세요.</p>' : ''}
       ${currentUser?.staffReadOnly ? `<p class="issue-message">${escapeHtml_(row.staffMessage || '등록된 처리 메시지가 없습니다.')}</p>` : `
       <label class="sub" for="supabase-issue-review-status">처리 상태</label>
       <select id="supabase-issue-review-status"><option value="received" ${row.workflowStatus==='received'?'selected':''}>접수</option><option value="held" ${row.workflowStatus==='held'?'selected':''}>보류</option><option value="applied" ${row.workflowStatus==='applied'?'selected':''}>적용</option><option value="rejected" ${row.workflowStatus==='rejected'?'selected':''}>미적용</option></select>
@@ -11814,6 +11915,7 @@ window.SeduHubAdapter={
   }
 
   function saveTeacherHoursIssueReview() {
+    if (currentUser.staffReadOnly || !currentUser.isAdmin) return;
     const row = teacherHoursIssueInboxRows.find(function(item) { return item.id === selectedTeacherHoursIssueId; });
     if (!row) return;
     const status = document.getElementById('supabase-issue-review-status').value;
@@ -14532,7 +14634,7 @@ window.SeduHubAdapter={
     }
     const active = document.activeElement;
     const editing = c.contains(active) && active.matches('.log-reason');
-    const activeButton = c.contains(active) && active.matches('.log-btn[aria-pressed]');
+    const activeButton = c.contains(active) && active.matches('.log-btn');
     const rowKey = (editing || activeButton) ? active.closest('.hours-timeline-lesson')?.dataset.rowKey : null;
     const cursor = editing ? [active.selectionStart, active.selectionEnd] : null;
     const list = monthlyData.filter(item => item.day === selectedDay);
@@ -14542,11 +14644,13 @@ window.SeduHubAdapter={
     c._hoursDetailHtml = html;
     if (editing || activeButton) {
       const row = Array.from(c.querySelectorAll('.hours-timeline-lesson')).find(el => el.dataset.rowKey === rowKey);
-      const target = row?.querySelector(editing ? '.log-reason' : active.classList.contains('miss') ? '.log-btn.miss' : '.log-btn.submit');
+      const target = row?.querySelector(editing ? '.log-reason' : active.classList.contains('issue') ? '.log-btn.issue' : active.classList.contains('miss') ? '.log-btn.miss' : '.log-btn.submit');
       if (target) {
         target.focus({ preventScroll: true });
         if (cursor) target.setSelectionRange(...cursor);
       }
+    } else if (active?.id === 'missing-hours-open') {
+      c.querySelector('#missing-hours-open')?.focus({preventScroll:true});
     }
   }
 
@@ -14583,16 +14687,59 @@ window.SeduHubAdapter={
     return result;
   }
 
+  function focusHoursDetailDay_(day) {
+    if (!day) return;
+    window.HoursStatsPage?.close(false);
+    selectDate(day);
+    const detail = document.getElementById('daily-detail');
+    detail.focus({preventScroll:true});
+    detail.closest('.hours-detail-panel').scrollIntoView({block:'nearest'});
+    if (getComputedStyle(detail).getPropertyValue('--hours-stacked').trim() === '1') {
+      detail.closest('.hours-detail-panel').scrollIntoView({block:'start'});
+    }
+  }
+
+  function focusHoursIssueNotices_() {
+    const target = document.querySelector('#hours-issue-notices [data-current="true"]');
+    target?.focus({preventScroll:true});
+    target?.scrollIntoView({block:'center'});
+  }
+
+  function showTodayHours() {
+    const [year,month,day] = window.HoursUploadDays.today().split('-').map(Number);
+    const offset = (year-currentYear)*12 + month-1-currentMonth;
+    if (offset) changeMonth(offset,day);
+    else focusHoursDetailDay_(day);
+  }
+
+  function renderHoursConsentProgress_(amount, signed, pending, reviewing) {
+    const host = document.getElementById('hours-consent-progress');
+    const overview = hoursAgreementSyncing ? '시수 동의 확인 중' : !amount ? '동의할 수업 없음' :
+      `<span>시수 동의 <b>${signed}</b> / ${amount}일</span><progress aria-label="시수 동의 완료 일수" max="${amount}" value="${signed}"></progress>`;
+    const button = (dates,kind,text) => dates.length ? `<button type="button" class="hours-review-jump ${kind}" data-days="${dates.join(',')}" aria-controls="daily-detail" title="${dates.join('일, ')}일 · 누르면 해당 날짜로 이동합니다">${text} ${dates.length}일<span class="material-icons-round" aria-hidden="true">chevron_right</span></button>` : '';
+    const status = hoursIssueReadState === 'failed'
+      ? '<button type="button" class="hours-review-jump" onclick="loadTeacherHoursIssueReports()">신고 내역 다시 조회<span class="material-icons-round" aria-hidden="true">refresh</span></button>'
+      : hoursIssueReadState === 'loading' ? '<span>신고 내역 확인 중</span>' : '';
+    const html = overview + status + button(pending,'pending','미동의') + button(reviewing,'reviewing','<span class="hours-review-prefix">신고 </span>처리 중');
+    if (host._overviewHtml === html) return;
+    host._overviewHtml = html;
+    host.innerHTML = html;
+    host.querySelectorAll('[data-days]').forEach(btn => btn.onclick = () => {
+      const dates = btn.dataset.days.split(',').map(Number);
+      const next = (dates.indexOf(selectedDay) + 1) % dates.length;
+      focusHoursDetailDay_(dates[next]);
+    });
+  }
+
   // Calendar
   function renderCalendar(year, month) {
     const grid = document.getElementById('cal-grid');
     const focusedDay = grid.contains(document.activeElement) ? document.activeElement.dataset.day : '';
     const firstWeekday = new Date(year, month, 1).getDay();
     const lastDay = new Date(year, month + 1, 0).getDate();
-    const today = new Date();
     const uploadDays = window.HoursUploadDays;
     const monthKey = toYmdKey(year, month, 1).slice(0, 7);
-    const asOf = uploadDays?.today();
+    const asOf = uploadDays?.today() || toDateKey(new Date());
     const uploadStatus = uploadDays?.status(monthKey);
     const note = document.getElementById('hours-upload-note');
     if (note) note.textContent = uploadStatus === 'error' ? '출결 업로드 여부를 확인하지 못했습니다. 새로고침으로 다시 확인해 주세요.'
@@ -14604,6 +14751,8 @@ window.SeduHubAdapter={
       days.get(row.day).push(row);
     });
 
+    let signable = 0, signed = 0;
+    const unsignedDays = [], reviewingDays = [];
     const weekdays = ['일','월','화','수','목','금','토'];
     const cells = weekdays.map(label => `<div class="cal-head">${label}</div>`);
     for (let i = 0; i < firstWeekday; i++) cells.push('<div aria-hidden="true"></div>');
@@ -14624,18 +14773,27 @@ window.SeduHubAdapter={
       const zeroLabel = lessons.length && lessons.every(row => getHoursStatGroup(row) === 'cancel') ? '취소' : '인정 없음';
       const detail = lessons.length ? `<span class="hours-cal-types">${breakdown || `<span class="hours-cal-zero">${zeroLabel}</span>`}</span>` : '';
       const sum = lessons.length ? `<span class="cal-hours-txt"><span class="hours-date-context">총 </span>${formatRecognizedHours(total, 0)}<span class="hours-cal-unit">H</span></span>` : '';
-      const isToday = today.getFullYear() === year && today.getMonth() === month && today.getDate() === day;
-      const pending = hasUnsignedHoursAgreement(lessons, year, month, day);
+      const date = toYmdKey(year, month, day);
+      const isToday = date === asOf;
+      const reviewing = pendingHoursIssue_(date);
+      const pending = !reviewing && date <= asOf && hasUnsignedHoursAgreement(lessons, year, month, day);
+      if (date <= asOf && hasHoursToSign_(lessons)) {
+        signable++;
+        if (isHoursAgreementSigned(date)) signed++;
+        if (pending) unsignedDays.push(day);
+      }
+      if (reviewing) reviewingDays.push(day);
       const focused = hoursFocusedStudentName && lessons.some(row => isHoursStudentParticipation(row) && getHoursStudentName(row) === hoursFocusedStudentName);
       const missingUpload = uploadDays?.missing(toYmdKey(year, month, day), asOf);
       const classes = ['cal-day', missingUpload && 'upload-missing', lessons.length && 'has-class', isToday && 'today', day === selectedDay && 'selected',
         pending && 'unsigned-pending', focused && 'student-focused'].filter(Boolean).join(' ');
       cells.push(`<button type="button" class="${classes}" data-day="${day}" aria-controls="daily-detail" aria-pressed="${day === selectedDay}" ${isToday ? 'aria-current="date"' : ''} onclick="selectDate(${day},this)">
         <span class="hours-cal-day-heading"><span class="cal-day-num"><span class="hours-date-context">${year}년 ${month + 1}월 </span>${day}<span class="hours-date-context">일</span></span>${sum}</span>
-        ${detail}${missingUpload ? '<span class="hours-upload-tag">미업로드</span>' : ''}${pending ? '<span class="hours-date-context">시수 미동의</span>' : ''}${buildHoursChangeMarkerHtml(day)}
+        ${detail}${missingUpload ? '<span class="hours-upload-tag">미업로드</span>' : ''}${reviewing ? '<span class="hours-review-tag">처리 중</span>' : pending ? '<span class="hours-date-context">시수 미동의</span>' : ''}${buildHoursChangeMarkerHtml(day)}
       </button>`);
     }
     grid.innerHTML = cells.join('');
+    renderHoursConsentProgress_(signable,signed,unsignedDays,reviewingDays);
     if (focusedDay) grid.querySelector(`[data-day="${focusedDay}"]`)?.focus({ preventScroll: true });
   }
 
@@ -14906,6 +15064,12 @@ window.SeduHubAdapter={
         return (pureName && dbName === pureName) && d.month === currentMonth && d.year === currentYear;
     });
     monthlyData.sort((a, b) => a.day - b.day);
+    if (selectedDay === null && document.getElementById('hours-modal').style.display === 'flex') {
+      const today = window.HoursUploadDays.today();
+      const dates = monthlyData.filter(item => item.dateKey <= today);
+      selectedDay = dates.at(-1)?.day || (today.startsWith(toYmdKey(currentYear,currentMonth,1).slice(0,7)) ? Number(today.slice(8)) : 1);
+      renderTeacherHoursIssueNotices_();
+    }
     document.getElementById('cal-title').innerText = `${currentYear}. ${String(currentMonth + 1).padStart(2, '0')}`;
     
     let stats = { total: 0, regular: 0, oneonone: 0, makeup: 0, cancel: 0, makeupCount: 0, classCount: 0 };
@@ -16195,7 +16359,6 @@ window.SeduHubAdapter={
 
   function openHoursModal(onLoaded, forceRefresh = false){
     window.HoursStatsPage?.close(false);
-    document.getElementById('missing-hours-entry').hidden = !currentUser?.uid || isAdminMode;
     if (window.resetHoursHistory) window.resetHoursHistory();
     document.getElementById('hours-modal').style.display='flex'; 
     const defaultMode = window.innerWidth <= 767 ? 'mobile' : (hoursLayoutPreviewMode || 'desktop');
@@ -16215,7 +16378,8 @@ window.SeduHubAdapter={
   }
 
   function selectDate(d,el){ 
-    selectedDay = d; 
+    selectedDay = d;
+    renderTeacherHoursIssueNotices_();
     document.querySelectorAll('#cal-grid [data-day]').forEach(button => {
       const active = Number(button.dataset.day) === d;
       button.classList.toggle('selected', active);
@@ -27925,19 +28089,20 @@ window.SeduHubAdapter={
     document.getElementById('tcs-teacher-students-modal').style.display = 'flex';
   }
   
-  function changeMonth(o){
-     currentMonth+=o;
-     if(currentMonth>11){ currentMonth=0; currentYear++; }
-     else if(currentMonth<0){ currentMonth=11; currentYear--; }
+  function changeMonth(o,day=null){
+     const month = new Date(currentYear,currentMonth+o,1);
+     currentYear = month.getFullYear();
+     currentMonth = month.getMonth();
      if (window.refreshHoursHistory) window.refreshHoursHistory();
-     selectedDay = null;
+     selectedDay = day;
      hoursFocusedStudentName = '';
      teacherHoursIssueRows = [];
      rebuildTeacherHoursIssueMap_();
      loadHoursDashboardData({
        teacherName: viewTeacherName || currentUser.name || '',
        title: '월별 시수 불러오는 중',
-       desc: `${currentYear}년 ${currentMonth + 1}월 수업 데이터와 서명 상태를 확인하고 있습니다.`
+       desc: `${currentYear}년 ${currentMonth + 1}월 수업 데이터와 서명 상태를 확인하고 있습니다.`,
+       onDone: day ? () => focusHoursDetailDay_(day) : undefined
      });
      loadTeacherHoursIssueReports({ render: true });
   }
@@ -27946,22 +28111,22 @@ window.SeduHubAdapter={
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <link rel="stylesheet" href="hours-history.css?v=533">
-<script src="hours-history.js?v=533"></script>
-<link rel="stylesheet" href="portal-home.css?v=583">
-<link rel="stylesheet" href="hours-desktop.css?v=579">
-<link rel="stylesheet" href="hours-timeline.css?v=582">
+<script src="hours-history.js?v=584"></script>
+<link rel="stylesheet" href="portal-home.css?v=584">
+<link rel="stylesheet" href="hours-desktop.css?v=584">
+<link rel="stylesheet" href="hours-timeline.css?v=584">
 <link rel="stylesheet" href="hours-stats-page.css?v=578">
 <script src="hours-upload-days.js?v=579"></script>
 <script src="hours-makeup-links.js?v=578"></script>
 <script src="hours-stats-page.js?v=578"></script>
 <script src="portal-mobile.js?v=583"></script>
-<script src="portal-home.js?v=583"></script>
+<script src="portal-home.js?v=584"></script>
 <link rel="stylesheet" href="lesson-log-editor.css?v=583">
 <script src="lesson-logs-config.js?v=2"></script>
 <script src="lesson-log-editor.js?v=583"></script>
 <link rel="stylesheet" href="portal-reminder.css?v=583">
 <script src="portal-reminder.js?v=583"></script>
-<script src="missing-hours.js?v=570"></script>
+<script src="missing-hours.js?v=584"></script>
 <script type="module" src="hub-start.mjs?v=20261212-ready"></script>
 <link rel="stylesheet" href="portal-welcome.css?v=545">
 <script src="academy-info.js?v=545"></script>

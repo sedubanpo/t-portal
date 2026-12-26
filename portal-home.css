@@ -296,23 +296,24 @@ body.home-renewal:has([data-ph-page="hours-modal"][aria-current="page"]) #portal
   color:#884512;background:#fff8eb;border:1px solid #f2d499;border-radius:12px;
 }
 #ph-period-retry button { margin-left:auto; min-height:40px; border:1px solid #d2ac6d; background:white; border-radius:8px; padding:0 12px; color:inherit; font:inherit; font-weight:700; cursor:pointer; }
-#ph-grade-guide {
-  position:fixed; inset:0; width:min(420px,calc(100% - 32px)); max-height:calc(100dvh - 32px);
-  padding:clamp(18px,4vw,28px); border:none; border-radius:18px; margin:auto; box-sizing:border-box;
-  color:#122b4f; background:white; box-shadow:0 20px 60px #0e2d5026;
+#ph-period-retry button:focus-visible,.ph-grade-link:focus-visible { outline:3px solid #6199ee; outline-offset:3px; }
+.home-renewal .ph-grade-link { text-decoration:none; box-sizing:border-box; }
+.home-renewal #dashboard-sidebar .ph-grade-link { gap:12px; }
+.ph-grade-link small {
+  display:inline-flex; align-items:center; gap:3px; white-space:nowrap; color:#16695e;
+  margin-left:auto; font-size:11px; font-weight:750; letter-spacing:0;
 }
-#ph-grade-guide::backdrop { background:rgb(12 29 54 / 42%); }
-#ph-grade-guide h2 { font-size:22px; line-height:1.4; margin:0; font-weight:800; }
-#ph-grade-guide p { font-size:15px; line-height:1.65; margin:10px 0 16px; color:#405570; word-break:keep-all; }
-#ph-grade-guide ol { list-style:none; margin:0 0 22px; padding:14px; border-radius:12px; background:#f3f7ff; display:grid; gap:10px; }
-#ph-grade-guide li { display:flex; align-items:center; gap:10px; font-size:14px; font-weight:700; counter-increment:grade-step; }
-#ph-grade-guide li::before { content:counter(grade-step); width:24px; line-height:24px; text-align:center; border-radius:50%; background:#dfebff; color:#174a9f; font-size:13px; }
-#ph-grade-guide footer { display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; }
-#ph-grade-guide :is(button,a) { font:inherit; font-size:14px; font-weight:700; padding:0 16px; border:1px solid #ccd9ed; cursor:pointer; color:#29466b; background:white; border-radius:10px; min-height:44px; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
-#ph-grade-guide a { border-color:#2058ce; background:#2058ce; color:white; }
-#ph-grade-guide .material-icons-round { font-size:17px; }
-#ph-grade-guide .ph-sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
-#ph-grade-guide :is(button,a):focus-visible,#ph-period-retry button:focus-visible { outline:3px solid #6199ee; outline-offset:3px; }
+.ph-grade-link small .material-icons-round { font-size:13px; color:inherit; }
+.ph-quick .ph-grade-link {
+  display:grid; grid-template-columns:auto minmax(0,1fr); align-content:center; align-items:center;
+  gap:3px 8px; min-height:62px; padding:8px 10px; border:1px solid #dfe8f5; border-radius:11px;
+  background:#fff; color:#324f75; text-align:left; font-size:12px; font-weight:700;
+}
+.ph-quick .ph-grade-link .card-icon { grid-row:1/3; margin:0; }
+.ph-quick .ph-grade-link .card-txt { font:inherit; color:inherit; }
+.ph-quick .ph-grade-link small { margin:0; }
+.ph-quick .ph-grade-link:hover { background:#f1f6ff; border-color:#b6cff6; }
+.ph-grade-path { margin:10px 0 0; font-size:12px; color:#4e6584; line-height:1.6; word-break:keep-all; }
 /* The weekly toolbar moves outside the dialog into the workspace header. */
 .home-renewal .ph-timetable-bar .tt-toolbar{flex:1 1 470px;min-width:0}
 .home-renewal .ph-timetable-bar :is(.tt-topbar,.tt-title-row,.tt-title-row>div,.tt-tools){min-width:0;max-width:100%}

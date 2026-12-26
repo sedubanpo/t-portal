@@ -47,7 +47,9 @@
     document.getElementById('hours-modal').classList.toggle('hh-open',open);
     document.getElementById('hours-history').hidden = !open;
     const button=document.getElementById('hh-toggle');
-    button.setAttribute('aria-expanded',String(open)); button.textContent=open?'캘린더로 돌아가기':'변경 이력';
+    button.setAttribute('aria-expanded',String(open));
+    button.innerHTML = open ? '<span class="material-icons-round" aria-hidden="true">arrow_back</span>달력으로'
+      : '<span class="material-icons-round" aria-hidden="true">history</span>변경 이력';
     if (open) load(false); else ++request;
   };
   window.resetHoursHistory = function () { if(active()) window.toggleHoursHistory(); };

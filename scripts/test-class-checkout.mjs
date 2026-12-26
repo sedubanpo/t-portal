@@ -54,6 +54,9 @@ Object.assign(ctx,{currentYear:2026,currentMonth:8,classLogSubmitInFlight:new Se
  saveClassLogRowsDirect_:(payload,ok,fail)=>{request={payload,ok,fail};}
 });
 ['currentHoursViewKey','submitDailyClassLogs','resetDailyClassLogSubmitButton'].forEach(n=>vm.runInContext(extract(n),ctx));
+ctx.window.HoursUploadDays={today:()=>'2026-09-10'};
+ctx.submitDailyClassLogs(11);assert.equal(request,undefined,'upcoming lessons must not be signed early');
+ctx.window.HoursUploadDays.today=()=>'2026-09-11';
 ctx.submitDailyClassLogs(11);assert.equal(request.payload.rows.length,1);
 const first=request;ctx.submitDailyClassLogs(11);assert.equal(request,first,'double click must not write twice');
 request.ok({success:true,supabaseSynced:true});assert.equal(stamped,0,'missing signature proof must not show success');

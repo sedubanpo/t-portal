@@ -42,7 +42,17 @@
    lower.append($('desktop-event-board'));
    const rail=document.createElement('div');rail.className='ph-right';lower.append(rail);
    const notice=document.createElement('section');notice.id='ph-notices';notice.className='ph-panel';notice.innerHTML='<h2>공지사항 <small>S-LMS</small></h2><p class="ph-muted">공지를 불러오고 있습니다.</p>';rail.append(notice);
-   const quick=document.createElement('section');quick.className='ph-panel';quick.innerHTML=`<h2>빠른 메뉴</h2><div class="ph-quick"><button onclick="openLink('log')">${icon('edit_note')}수업일지</button><button onclick="openLink('grades')">${icon('assessment')}성적 제출</button><button onclick="openHomeroomModal()">${icon('supervisor_account')}담임 업무</button><button onclick="openTimetableModal()">${icon('calendar_month')}주간 시간표</button></div>`;rail.append(quick);
+   const quick=document.createElement('section');quick.className='ph-panel';quick.innerHTML=`<h2>빠른 메뉴</h2><div class="ph-quick"><button onclick="openLink('log')">${icon('edit_note')}수업일지</button><span data-grade-launch></span><button onclick="openHomeroomModal()">${icon('supervisor_account')}담임 업무</button><button onclick="openTimetableModal()">${icon('calendar_month')}주간 시간표</button></div>`;rail.append(quick);
+   // Both shortcuts use the same SSO destination, independent of legacy profile links.
+   const grades=$('ph-grade-link').cloneNode(true);
+   grades.removeAttribute('id');
+   grades.classList.remove('glass-card-menu');
+   grades.querySelector('.card-icon').textContent='assessment';
+   quick.querySelector('[data-grade-launch]').replaceWith(grades);
+   const gradePath=document.createElement('p');
+   gradePath.className='ph-grade-path';
+   gradePath.textContent='성적 제출은 S-LMS의 학생 관리 → 성적 관리 → 성적 입력에서 진행합니다.';
+   quick.append(gradePath);
    const nav=document.createElement('nav');nav.className='ph-bottom';nav.setAttribute('aria-label','강사 포털 메뉴');
    nav.innerHTML=`<button type="button" data-ph-page="home" onclick="portalHomeNavigate('home')">${icon('home')}홈</button><button type="button" data-ph-page="hours-modal" onclick="portalHomeNavigate('hours')">${icon('schedule')}시수 조회</button><button type="button" data-ph-page="lesson-log-page" onclick="openLink('log')">${icon('edit_note')}수업일지</button><button type="button" onclick="portalHomeNavigate('more',this)" aria-controls="dashboard-sidebar" aria-expanded="false" id="ph-more-toggle">${icon('more_horiz')}더보기</button>`;
    document.body.append(nav);
@@ -154,20 +164,6 @@
    const [y,m,d]=latest.date.split('-').map(Number),key=scope();
    currentYear=y;currentMonth=m-1;selectedDay=null;hoursFocusedStudentName='';
    openHoursModal(()=>{if(scope()===key&&currentYear===y&&currentMonth===m-1)selectDate(d,null);});
- };
- window.openPortalGradeGuide=function(){
-   let guide=$('ph-grade-guide');
-   if(!guide){
-     guide=document.createElement('dialog');
-     guide.id='ph-grade-guide';guide.setAttribute('aria-labelledby','ph-grade-title');guide.setAttribute('aria-describedby','ph-grade-instructions');
-     guide.innerHTML=`<h2 id="ph-grade-title">성적 제출</h2>
-       <p id="ph-grade-instructions">허브에서 <strong>에스LMS</strong>를 선택하세요. 권한이 있는 담당 학생의 성적을 입력할 수 있습니다.</p>
-       <ol><li>학생 관리</li><li>성적 관리</li><li>성적 입력</li></ol>
-       <footer><button type="button" autofocus>닫기</button><a href="https://sedubanpo.github.io/sso/workspace/?app=lms" target="_blank" rel="noopener noreferrer">허브 열기 ${icon('open_in_new')}<span class="ph-sr-only">새 탭</span></a></footer>`;
-     guide.querySelector('button').onclick=()=>guide.close();
-     document.body.append(guide);
-   }
-   if(!guide.open)guide.showModal();
  };
  let menuOpener=null;
  function setMenuOpen(open,trigger){

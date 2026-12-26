@@ -53,7 +53,8 @@
         dateLabel(day.due)+' 0시부터 미동의 시 두 앱 이용이 제한됩니다.';
       const lines=lessons.map(l=>'<li><div><b>'+esc(l.student)+'</b><small>'+esc(l.type||l.status)+'</small></div><time>'+esc([clock(l.start),clock(l.end)].filter(Boolean).join('–'))+'</time><strong>'+Number(l.hours)+'H</strong></li>').join('');
       const selector=days.length>1?'<label>확인할 수업일<select id="date">'+days.map(d=>'<option value="'+esc(d.date)+'" '+(d.date===day.date?'selected':'')+'>'+esc(dateLabel(d.date))+'  ·  '+Number(d.total)+'H</option>').join('')+'</select></label>':'';
-      const reportForm='<div class="issue"><label>오류가 있는 수업<select id="lesson">'+lessons.map(l=>'<option value="'+esc(l.id)+'">'+esc(l.student)+' · '+esc(clock(l.start))+' · '+Number(l.hours)+'H</option>').join('')+'</select></label>'+
+      const missing=options.onMissing?'<button type="button" class="missing" data-act="missing" aria-haspopup="dialog">시수표에 없는 학생 추가 요청</button>':'';
+      const reportForm='<div class="issue">'+missing+'<label>오류가 있는 수업<select id="lesson">'+lessons.map(l=>'<option value="'+esc(l.id)+'">'+esc(l.student)+' · '+esc(clock(l.start))+' · '+Number(l.hours)+'H</option>').join('')+'</select></label>'+
         '<label>확인이 필요한 내용<textarea rows="3" maxlength="1000" placeholder="수업 시간이나 출결에서 다른 점을 적어 주세요."></textarea></label><small>신고가 접수되면 처리 중인 날짜는 이용 제한에서 제외됩니다.</small></div>'+
         '<div class="actions"><button data-act="back">돌아가기</button><button class="main" data-act="send">오류 신고 접수</button></div>';
       show('<header class="'+(locked?'late':'')+'"><div class="kicker"><i></i>'+esc(state.teacher)+' 선생님 · '+(locked?'이용 제한':'시수 확인')+'</div>'+
@@ -143,12 +144,33 @@
       const target=state.days.find(d=>d.date===e.target.value&&(!locked||d.blocked));
       if(target){day=target;reporting=false;notice='';render();}
     });
-    dialog.addEventListener('click',e=>{
+    dialog.addEventListener('click',async e=>{
       const action=e.target.closest('button')?.dataset.act;
       if(!action||busy)return;
       if(action==='logout'){options.onLogout();return;}
       if(action==='later'&&!locked && (state||allowed)){allow();return;}
       if(action==='refresh'){check();return;}
+      if(action==='missing'&&reporting&&options.onMissing){
+        // A missing lesson has no existing row ID. File a separate addition request,
+        // then ask the server again. Only its status may release the gate.
+        busy=true;
+        const date=day.date;
+        let sent=false;
+        try{ sent=await options.onMissing(date,state.teacher); }
+        catch{ if(current())dialog.querySelector('#error').textContent='강사 정보를 확인한 후 다시 조회해 주세요.'; }
+        finally{busy=false;}
+        if(!sent||!current())return;
+        reporting=false;
+        reminded=state.today;
+        options.onReported?.(date);
+        await check({action:'status'});
+        if(current()){
+          const message=dateLabel(date)+' 누락 학생 추가 요청이 접수되었습니다.';
+          if(dialog.open)dialog.querySelector('#error')?.insertAdjacentHTML('beforebegin',statusMessage(message));
+          else options.onMessage?.(message);
+        }
+        return;
+      }
       if(action==='back'||action==='report'){reporting=action==='report';notice='';render();return;}
       const input={date:day.date,revision:day.revision};
       if(action==='sign')check({...input,action:'sign',confirmed:true});
@@ -171,6 +193,7 @@
       pending:()=>!allowed||locked,
       review:date=>check({action:'status',date}),
       dispose(){
+        options.onDispose?.();
         stopped=true;controller?.abort();unsubscribe?.();clearInterval(interval);
         root.removeEventListener('focus',wake);document.removeEventListener('visibilitychange',wake);
         dialog.close();host.remove();finish(false);
@@ -205,7 +228,7 @@ button.main{background:#165aca;border-color:#165aca;color:white;flex:1.35}button
 :is(button,select,textarea):focus-visible{outline:3px solid #4082e6;outline-offset:2px}button:disabled{opacity:.65;cursor:wait}
 footer{border-top:1px solid #e6ebf3;padding:6px 16px;justify-content:space-between}
 footer button{width:auto;flex:0 0 auto;color:#53657e;font-weight:550;border:0;font-size:13px}.later{display:block}
-.issue{display:grid;gap:12px}#error:empty{display:none}#error{color:#ab3030}
+.issue{display:grid;gap:12px}.issue .missing{color:#184c99;background:#eef5ff;border-color:#bad2f8;font-weight:700}#error:empty{display:none}#error{color:#ab3030}
 [role=status]{padding:10px 14px;color:#126054;background:#edfaf5;border-radius:9px}
 @media(max-width:410px){header,main{padding:16px}h2{font-size:20px}li,h3{padding:10px;gap:6px}li time{font-size:12px}li strong{min-width:34px}.actions{gap:6px}.actions button{padding:9px 4px}h3{flex-wrap:wrap;font-size:14px}h3 strong{font-size:16px}}
 @media(max-width:340px){.actions{flex-direction:column-reverse}header,main{padding:12px 14px}main{gap:10px}li time{grid-row:2;grid-column:1/3}li strong{grid-column:2}li{grid-template-columns:1fr auto}}`;

@@ -56,7 +56,8 @@ for (const timezone of ['Asia/Seoul','America/Los_Angeles','Pacific/Honolulu']) 
 const pending=[];
 const c=harness(['loadTeacherHoursIssueReports','currentHoursViewKey','normalizeTeacherHoursIssueReport_'],{
   currentUser:{uid:'staff',name:'실무자'},viewTeacherName:'가강사',isAdminMode:true,currentYear:2026,currentMonth:10,
-  selectedDay:null,hoursIssueReadSequence:0,hoursIssueListViewKey:'',teacherHoursIssueRows:[],
+  selectedDay:null,hoursIssueReadSequence:0,hoursIssueListViewKey:'',teacherHoursIssueRows:[],hoursPanelLoading:false,
+  renderCalendar:noop,renderTeacherHoursIssueNotices_:noop,
   portalApi:{setRoute:noop,call:()=>new Promise(resolve=>pending.push(resolve))},rebuildTeacherHoursIssueMap_:noop
 });
 for (const switchView of [()=>{c.viewTeacherName='나강사';},()=>{c.currentMonth=11;},()=>{c.currentUser.uid='other';},noop]) {
@@ -72,7 +73,7 @@ console.log('PASS exported weekdays in CSV and two XLSX reports, stale issue rea
 
 // The visible day total and breakdown must use each recognized lesson exactly once.
 const grid = {innerHTML:'', contains:()=>false};
-const cal = harness(['toYmdKey','renderCalendar','getStudentLessonStatusKind','getCalculatedHours','getClassTypeLabel','getHoursStatGroup','formatRecognizedHours'], {
+const cal = harness(['toYmdKey','renderCalendar','getStudentLessonStatusKind','getCalculatedHours','getClassTypeLabel','getHoursStatGroup','formatRecognizedHours','hasHoursToSign_','hasUnsignedHoursAgreement','pendingHoursIssue_'], {
   document:{getElementById:()=>grid, activeElement:null},
   monthlyData:[
     {day:1, className:'국어 1:1', hours:1.97},
@@ -85,7 +86,9 @@ const cal = harness(['toYmdKey','renderCalendar','getStudentLessonStatusKind','g
     {day:3, className:'1:1', status:'결석예고', hours:7}
   ],
   calculateDuration:(a,b)=>{assert.equal(a,'15:00');assert.equal(b,'16:15');return 1.25;},
-  hasUnsignedHoursAgreement:()=>false, hoursFocusedStudentName:'', selectedDay:1,
+  toDateKey:()=> '2026-11-30', hoursFocusedStudentName:'', selectedDay:1, hoursAgreementSyncing:false,
+  isHoursAgreementSigned:()=>false, teacherHoursIssueRows:[], hoursIssueReadState:'ready',
+  renderHoursConsentProgress_:(amount,signed,pending,reviewing)=>{cal.progress={amount,signed,pending:[...pending],reviewing:[...reviewing]};},
   buildHoursChangeMarkerHtml:()=>''
 });
 cal.renderCalendar(2026,10);
@@ -101,17 +104,31 @@ for (const [type,hours] of [['1:1','3.47'],['개별','2'],['2:1','3'],['보강/�
 assert.match(plainHours(cell(2)),/0H[\s\S]*취소/);
 assert.match(plainHours(cell(3)),/0H[\s\S]*인정 없음/);
 assert.doesNotMatch(cell(4),/cal-hours-txt|hours-cal-type/);
+assert.deepEqual(cal.progress,{amount:1,signed:0,pending:[1],reviewing:[]});
+for(const state of ['loading','failed']){
+  cal.hoursIssueReadState=state;
+  cal.renderCalendar(2026,10);
+  assert.deepEqual(cal.progress.pending,[]);
+  assert.doesNotMatch(cell(1),/시수 미동의/);
+}
+cal.hoursIssueReadState='ready';
+cal.teacherHoursIssueRows=[{lessonDate:'2026-11-01',workflowStatus:'held'},{lessonDate:'2026-11-04',workflowStatus:'received'}];
+cal.renderCalendar(2026,10);
+assert.deepEqual(cal.progress,{amount:1,signed:0,pending:[],reviewing:[1,4]});
+assert.match(cell(4),/처리 중/);
+assert.doesNotMatch(cell(1),/시수 미동의/);
 console.log('PASS calendar amounts for overlapping lessons, fractional hours, makeup, cancellations and empty dates');
 
 // Changing display order must keep every action attached to its original lesson.
 const timeline = harness([
   'getHoursTimelineTimes', 'parseFlexibleTimeToMinutes', 'formatSupabaseReviewMinutesTime',
-  'buildDailyDetailHtml', 'renderHoursTimeSlot', 'renderHoursTimelineLesson', 'getCalculatedHours', 'formatRecognizedHours',
+  'buildDailyDetailHtml', 'hasHoursToSign_', 'renderHoursTimeSlot', 'renderHoursTimelineLesson', 'getCalculatedHours', 'formatRecognizedHours',
   'getClassTypeLabel', 'getStudentLessonTypeInfo', 'getStudentLessonStatusKind', 'getClassRowKey',
   'ensureLogDraft', 'toYmdKey', 'getWeekdayKor', 'escapeHtml_'
 ], {
+  window:{HoursUploadDays:{today:()=>'2026-11-30',missing:()=>false}},
   currentYear:2026, currentMonth:10, viewTeacherName:'강사', currentUser:{name:'강사'}, classLogDraft:{},
-  isHoursAgreementSigned:()=>false, hasUnsignedHoursAgreement:list=>list.length > 0,
+  isHoursAgreementSigned:()=>false, hasUnsignedHoursAgreement:list=>list.length > 0, pendingHoursIssue_:()=>false,
   renderPortalStudentName_:name=>name, getTeacherHoursIssueForItem_:item=>item.report,
   buildTeacherHoursIssueStateHtml_:()=>'', SIGN_STAMP_URL:'fixture'
 });
@@ -138,7 +155,8 @@ assert.match(amended,/data-attendance-id="amended-id"/);
 assert.match(amended,/value="추가 &quot;확인&quot;"/);
 const cancelled = detail.split('취소수업</span>')[1].split('</article>')[0];
 assert.match(cancelled,/당일취소/);
-assert.match(cancelled,/disabled onclick='setClassLogStatus/);
+assert.doesNotMatch(cancelled,/setClassLogStatus/);
+assert.match(cancelled,/시수 오류 신고/);
 assert.doesNotMatch(timeline.buildDailyDetailHtml(1, []),/hours-time-slot|btn-log-submit/);
 const simultaneous = [
   {student:'개별A', end:'17:00', hours:2, attendanceLogId:'id-a'},

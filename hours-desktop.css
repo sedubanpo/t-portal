@@ -124,7 +124,13 @@ body.home-renewal #ph-page-host > #hours-modal.hours-mobile-preview > .modal-she
 #hours-modal .hours-close .material-icons-round { font-size: 20px; }
 #hours-modal .hours-view-toggle { padding: 2px; border-radius: 9px; box-shadow: none; }
 #hours-modal .hours-view-btn.active { box-shadow: none; }
-#hours-modal .hh-toggle { border-radius: 8px; padding: 6px 12px; font-size: 13px; }
+#hours-modal .hh-toggle {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border-radius: 9px; padding: 6px 12px; color: #285488; font-size: 13px;
+  background: #fff; border-color: #cbd9e9; white-space: nowrap;
+}
+#hours-modal .hh-toggle .material-icons-round { font-size: 18px; }
+#hours-modal .hh-toggle[aria-expanded=true] { background: #eaf2ff; border-color: #afcaee; }
 #hours-modal .hours-summary-panel {
   display: grid;
   grid-template-columns: minmax(110px, .95fr) minmax(0, 5fr);
@@ -133,40 +139,69 @@ body.home-renewal #ph-page-host > #hours-modal.hours-mobile-preview > .modal-she
 }
 #hours-modal .hours-summary-panel .hours-month-summary {
   display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
-  gap: 6px; align-self: stretch; padding: 14px 18px; margin: 0; color: #fff; background: #19477d;
+  gap: 6px; flex-wrap: nowrap; align-self: stretch; padding: 14px clamp(10px,1.6cqi,22px); margin: 0; color: #fff; background: #17477f;
 }
 #hours-modal .hours-month-kicker { font-size: 12px; color: #e2edff; font-weight: 650; }
-#hours-modal .hours-month-total { font-size: clamp(23px, 2.1vw, 32px); font-weight: 750; color: inherit; }
+#hours-modal .hours-month-total { font-size: clamp(22px, 2.25cqi, 32px); font-weight: 750; color: inherit; text-align: start; font-variant-numeric: tabular-nums; }
 #hours-modal .hours-summary-panel #stats-section {
-  grid-template-columns: repeat(5,minmax(0,1fr)); align-items: stretch; gap: 0; padding: 7px;
+  grid-template-columns: repeat(5,minmax(0,1fr)); align-items: stretch; gap: 0; padding: 0;
 }
 #hours-modal .hours-summary-panel .stat-card {
   position: relative; display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
-  min-width: 0; min-height: 54px; padding: 8px clamp(6px, 1.1vw, 18px);
-  border: 0; border-radius: 6px; background: white; box-shadow: none; text-align: start; font: inherit;
+  min-width: 0; min-height: 64px; padding: 10px clamp(10px, 1.6cqi, 24px);
+  border: 0; border-radius: 0; background: white; box-shadow: none; text-align: start; font: inherit;
+  color: #1b324e; cursor: pointer;
 }
-#hours-modal .hours-summary-panel .stat-label { margin: 0 0 4px; color: #506178; font-size: 12px; }
-#hours-modal .hours-summary-panel .stat-val { font-size: 19px; font-variant-numeric: tabular-nums; line-height: 1.2; }
-#hours-modal button.stat-card .stat-label::after { content: '›'; margin-inline-start: 5px; color: #637a94; }
-#hours-modal button.stat-card:hover { background: #f1f6fb; }
-#hours-modal .hours-period-details {
-  grid-column: 1/-1; border-top: 1px solid #e2eaf2; background: #f7f9fc; font-size: 12px;
+#hours-modal .hours-summary-panel .stat-card + .stat-card { border-left: 1px solid #e5ecf5; }
+#hours-modal .hours-summary-panel .stat-label { margin: 0 0 5px; color: #506178; font-size: 13px; font-weight: 650; }
+#hours-modal .hours-summary-panel .stat-val { font-size: clamp(19px,1.8cqi,24px); font-weight: 750; font-variant-numeric: tabular-nums; line-height: 1.2; }
+#hours-modal .hours-summary-panel button :is(.hours-month-kicker,.stat-label) { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 3px; }
+#hours-modal .hours-summary-panel button :is(.hours-month-kicker,.stat-label)::after {
+  content: ""; width: 6px; height: 6px; flex: none; border: solid currentColor; border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg); margin-right: 2px; opacity: .78;
 }
+#hours-modal .hours-summary-panel button[aria-pressed=true] :is(.stat-label,.hours-month-kicker)::after { transform: rotate(135deg); }
+#hours-modal .hours-month-summary:focus-visible { outline-color: #b6d9ff; }
+#hours-modal .hours-summary-footer {
+  grid-column: 1/-1; display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; border-top: 1px solid #e2eaf2; background: #f7f9fc; font-size: 12px;
+}
+#hours-consent-progress {
+  display: flex; align-items: center; flex-wrap: wrap; min-width: 0; min-height: 44px; gap: 5px 10px;
+  box-sizing: border-box; padding: 4px 16px; font-weight: 650; color: #405570; font-variant-numeric: tabular-nums;
+}
+#hours-consent-progress b { color: #174b8d; font-size: 14px; margin-inline-start: 3px; }
+#hours-consent-progress progress {
+  display: block; width: clamp(76px,9cqi,142px); height: 6px; border: 0; border-radius: 6px;
+  overflow: hidden; appearance: none; background: #dfe8f3; accent-color: #2a68bb;
+}
+#hours-consent-progress progress::-webkit-progress-bar { background: #dfe8f3; }
+#hours-consent-progress progress::-webkit-progress-value { background: #2a68bb; border-radius: 6px; }
+#hours-consent-progress progress::-moz-progress-bar { background: #2a68bb; border-radius: 6px; }
+#hours-modal .hours-review-jump {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 3px; min-height: 30px;
+  border: 1px solid #efcbd0; padding: 4px 5px 4px 9px; border-radius: 7px; cursor: pointer; font: inherit;
+  color: #963445; background: #fff5f5; font-weight: 720;
+}
+#hours-modal .hours-review-jump::after { content: ""; position: absolute; inset: -5px 0; }
+#hours-modal .hours-review-jump.reviewing, #daily-detail .hours-day-pill.reviewing,
+#hours-modal .hours-review-tag { background: #e8f6f5; color: #14605e; border-color: #b6dfd9; }
+#hours-modal .hours-review-jump .material-icons-round { font-size: 16px; }
+#hours-modal .hours-review-tag {
+  width: fit-content; padding: 1px 3px; font-size: 10px; font-weight: 700; line-height: 1.35; border-radius: 3px;
+}
+#hours-modal .hours-period-details { margin-inline-start: auto; }
+#hours-modal .hours-period-details[open] { flex: 1 0 100%; max-width: 100%; min-width: 0; }
 #hours-modal .hours-period-details summary {
   display: flex; gap: 6px; align-items: center; width: fit-content; padding: 0 16px;
-  min-height: 38px; list-style: none; cursor: pointer; color: #36536f; font-weight: 650;
+  min-height: 42px; margin-inline-start: auto; list-style: none; cursor: pointer; color: #36536f; font-weight: 650;
 }
 #hours-modal .hours-period-details summary::-webkit-details-marker { display: none; }
 #hours-modal .hours-period-details summary .material-icons-round { font-size: 17px; }
 #hours-modal .hours-period-details[open] summary .material-icons-round { transform: rotate(180deg); }
 #hours-modal .hours-period-details #hours-period-note { margin: 0; padding: 0 16px 12px; font-size: 13px; }
-#hours-modal .hours-detail-tools {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-}
-#hours-modal .hours-detail-tools:has(.missing-hours-entry[hidden]) { display: none; }
-#hours-modal .hours-detail-tools .missing-hours-entry { margin: 0 0 0 auto; }
 #hours-modal .hours-back-calendar {
-  display: none; align-items: center; gap: 4px; min-height: 40px; border: 0;
+  display: none; align-items: center; align-self: start; gap: 4px; min-height: 40px; border: 0;
   border-radius: 6px; background: #f2f5fa; color: #344f70; padding: 5px 10px; font: inherit;
   font-size: 12px; font-weight: 650; cursor: pointer;
 }
@@ -202,13 +237,17 @@ body.home-renewal #ph-page-host > #hours-modal.hours-mobile-preview > .modal-she
 }
 @container hours-sheet (max-width: 759px) {
   #hours-modal .hours-dashboard { --hours-stacked: 1; }
-  #hours-modal .hours-back-calendar, #hours-modal .hours-detail-tools:has(.missing-hours-entry[hidden]) { display: flex; }
+  #hours-modal .hours-back-calendar { display: flex; margin-bottom: 10px; }
   #hours-modal .hours-summary-panel { grid-template-columns: repeat(3, minmax(0,1fr)); }
   #hours-modal .hours-summary-panel #stats-section { display: contents !important; }
   #hours-modal .hours-summary-panel .hours-month-summary,
   #hours-modal .hours-summary-panel .stat-card { min-height: 60px; padding: 9px 12px; box-sizing: border-box; }
   #hours-modal .hours-summary-panel .stat-card { border-radius: 0; border-bottom: 1px solid #edf1f5; }
-  #hours-modal .hours-month-total { font-size: 22px; }
+  #hours-modal .hours-month-total { font-size: clamp(16px,4.6cqi,22px); }
+  #hours-modal .hours-summary-panel .stat-val { font-size: clamp(16px,4.4cqi,20px); }
+  #hours-modal .hours-summary-panel :is(.stat-label,.hours-month-kicker) { font-size: 12px; }
+  #hours-consent-progress { gap: 6px; padding-inline: 10px; }
+  #hours-consent-progress progress { display: none; }
   #hours-modal .hours-head { gap: 8px; margin-bottom: 12px; }
   #hours-modal .hours-head:has(.hours-admin-search.admin-visible) { grid-template-columns: 1fr auto; }
   #hours-modal .hours-head:has(.hours-admin-search.admin-visible) .hours-toolbar { grid-row: 2; grid-column: 1/-1; justify-content: flex-start; }
@@ -216,6 +255,51 @@ body.home-renewal #ph-page-host > #hours-modal.hours-mobile-preview > .modal-she
   #hours-modal .hours-head .hours-admin-search.admin-visible { flex: 1 1 110px; max-width: 260px; }
   #hours-modal .hours-title { font-size: 21px; }
   #hours-modal .hours-detail-panel { scroll-margin-block-start: 62px; }
+}
+@container hours-sheet (max-width: 420px) {
+  #hours-modal .hours-summary-panel :is(.stat-card,.hours-month-summary) { padding-inline: 8px; }
+  #hours-modal .hours-summary-panel :is(.stat-label,.hours-month-kicker) { font-size: 11px; }
+  #hours-modal .hours-review-jump { padding-inline: 6px 2px; font-size: 11px; }
+  #hours-consent-progress:has(.pending):has(.reviewing) {
+    flex: 1 0 100%; padding-inline: 7px; justify-content: space-between; gap: 6px 3px; font-size: 11px;
+  }
+  #hours-consent-progress:has(.pending) .reviewing .hours-review-prefix {
+    position: absolute; overflow: hidden; clip-path: inset(50%); width: 1px; height: 1px;
+  }
+  #hours-modal .hh-toggle { padding: 4px 8px; font-size: 12px; }
+  #hours-modal .hh-toggle .material-icons-round { display: none; }
+  #hours-modal .hours-head .hours-toolbar { gap: 5px; }
+  #hours-modal .hours-head :is(.hours-close,.hours-view-btn) { min-width: 40px; width: 40px; }
+}
+
+#hours-modal .calendar-header { padding: 0; flex-wrap: wrap; gap: 5px; }
+#hours-modal .hours-calendar-nav { display: flex; gap: 6px; align-items: center; }
+#hours-modal #cal-title { min-width: 0; color: #173556; font-size: 18px; font-weight: 760; font-variant-numeric: tabular-nums; margin: 0 4px; }
+#hours-modal .hours-calendar-nav button {
+  display: inline-grid; place-items: center; width: 40px; height: 40px; margin: 0; padding: 0; cursor: pointer;
+  font: inherit; font-size: 13px; font-weight: 700; background: white; border: 1px solid #d4e0ee; color: #355472; border-radius: 9px;
+}
+#hours-modal .hours-calendar-nav .material-icons-round { font-size: 21px; }
+#hours-modal .hours-calendar-nav .hours-today { color: #1f5596; background: #eff5fd; border-color: #d1e1f8; width: auto; padding: 0 14px; }
+@container hours-calendar (max-width: 326px) {
+  #hours-modal .hours-calendar-nav { gap: 3px; }
+  #hours-modal #cal-title { font-size: 16px; margin: 0 2px; }
+  #hours-modal .hours-calendar-nav .hours-today { padding-inline: 9px; }
+}
+@media (hover:hover) {
+  #hours-modal .hours-calendar-nav button:hover, #hours-modal .hh-toggle:hover, #hours-modal .hours-review-jump:hover {
+    background: #edf4fd; border-color: #acc5e4; color: #184f9c;
+  }
+  #hours-modal .hours-summary-panel .stat-card:hover { background: #f1f6fc; }
+  #hours-modal .hours-summary-panel .hours-month-summary:hover { background: #113c70; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  #hours-modal :is(.hours-calendar-nav button,.hh-toggle,.hours-review-jump,.hours-view-btn,.stat-card,.hours-month-summary,.log-btn,.btn-log-submit,.hours-missing-link,.hours-back-calendar,.hours-close) {
+    transition: background-color .15s ease, color .15s ease, border-color .15s ease, transform .13s ease;
+  }
+  #hours-modal :is(.hours-calendar-nav button,.hh-toggle,.hours-review-jump,.hours-view-btn,.stat-card,.hours-month-summary,.log-btn,.btn-log-submit,.hours-missing-link,.hours-back-calendar,.hours-close):active:not(:disabled) {
+    transform: scale(.97);
+  }
 }
 
 /* The grid follows the calendar panel's width in the hub, previews and standalone portal. */

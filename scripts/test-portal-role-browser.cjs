@@ -217,15 +217,15 @@ async function run(engine,width,staff) {
     }else assert.equal(await pick('#portal-lesson-check').isVisible(),false);
     await shot('home');
     stage='grade';
-    await quick('성적 제출');
-    const dialog=pick('#ph-grade-guide');
-    await dialog.waitFor();
-    assert.equal(await dialog.locator('a').getAttribute('href'),'https://sedubanpo.github.io/sso/workspace/?app=lms');
-    assert.match(await dialog.innerText(),/성적 입력/);
-    await fit('#ph-grade-guide');
-    await shot('grades');
-    if(mobile)await hit(dialog.locator('button'));else await page.keyboard.press('Escape');
-    await dialog.waitFor({state:'hidden'});
+    for (const area of ['#dashboard-sidebar','.ph-quick']) {
+      const gradeLink=pick(area+' a.ph-grade-link');
+      assert.equal(await gradeLink.getAttribute('href'),'https://sedubanpo.github.io/sso/workspace/?app=lms');
+      assert.equal(await gradeLink.getAttribute('target'),'_blank');
+      assert.match(await gradeLink.getAttribute('rel'),/noopener/);
+      assert.match(await gradeLink.textContent(),/성적 제출.*S-LMS/);
+    }
+    assert.match(await pick('.ph-grade-path').innerText(),/학생 관리 → 성적 관리 → 성적 입력/);
+    await fit('.ph-quick');
     stage='recent';
     const before=await page.evaluate(()=>calls.filter(c=>c.action==='getTeacherHoursDashboardData').length);
     await hit(pick('.ph-lesson').first());
@@ -406,7 +406,8 @@ async function run(engine,width,staff) {
     process.exitCode=1;
   } finally {await browser.close();}
 }
-(async()=>{
+module.exports={fixture};
+if(require.main===module)(async()=>{
   const screens=[[chromium,1440,false],[webkit,375,false],[webkit,320,false],[chromium,1440,true],[webkit,320,true]];
   if(process.env.PORTAL_QA_EXTENDED)screens.push([chromium,412,false],[chromium,768,true],[webkit,1024,false],[chromium,412,true]);
   for(const [engine,width,staff] of screens){
